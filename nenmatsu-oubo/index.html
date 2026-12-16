@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>年末年始も営業している飲食店、教えてください｜こぎの岩手カレンダー</title>
+<meta name="description" content="岩手県で年末年始（12/29〜1/5）に営業している飲食店の情報を募集しています。リンク・画像・ひとことのどれか1つだけで送れます。">
+<link rel="icon" href="../icon.webp">
+<style>
+  :root {
+    --brown: #5A3420;
+    --brown-dark: #3E2214;
+    --orange: #D9772B;
+    --orange-soft: #F6DFC6;
+    --ink: #3B2A20;
+    --sub: #7C6555;
+    --line: #E8D6C3;
+    --paper: #FFFDF9;
+    --bg1: #FBF1E4;
+    --bg2: #F3E3CF;
+    --red: #B8442E;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; color: var(--ink);
+    background: linear-gradient(180deg, var(--bg1), var(--bg2)) fixed;
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+    font-size: 16px; line-height: 1.7;
+  }
+  a { color: var(--brown); }
+
+  /* 写真＋暖簾 */
+  .hero { position: relative; height: 270px; overflow: hidden; background: #2A170D; }
+  .hero .photo {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 45% at 50% 78%, rgba(255,214,150,.55), transparent 70%),
+      radial-gradient(ellipse 80% 60% at 50% 100%, #8A4A22, #2A170D 75%);
+    background-size: cover; background-position: center;
+  }
+  .hero .photo.has-img { background-image: var(--img); }
+  .hero svg.bowl { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); width: 300px; max-width: 80%; }
+  .noren { position: absolute; top: 0; left: 0; right: 0; display: flex; gap: 6px; padding: 0 10px; }
+  .noren span {
+    flex: 1; height: 118px; background: #23365E; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; font-weight: 700; font-size: 30px;
+    border-bottom-left-radius: 4px; border-bottom-right-radius: 4px;
+    box-shadow: 0 4px 10px rgba(0,0,0,.35);
+    transform-origin: top center; animation: sway 5s ease-in-out infinite;
+  }
+  .noren span:nth-child(2) { animation-delay: .4s; }
+  .noren span:nth-child(3) { animation-delay: .8s; }
+  .noren span:nth-child(4) { animation-delay: 1.2s; }
+  @keyframes sway { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(1.2deg); } }
+  @media (prefers-reduced-motion: reduce) { .noren span { animation: none; } }
+
+  main { max-width: 640px; margin: 0 auto; padding: 0 16px 40px; }
+
+  /* 看板風の見出し */
+  .kanban {
+    position: relative; margin: -34px auto 0; max-width: 560px;
+    background: linear-gradient(180deg, #8B5A33, #6B4022);
+    border: 4px solid #3E2214; border-radius: 6px;
+    padding: 16px 18px 14px; text-align: center; color: #FFF3DF;
+    box-shadow: 0 6px 16px rgba(62,34,20,.35), inset 0 0 0 2px rgba(255,235,200,.25);
+  }
+  .kanban h1 {
+    margin: 0; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: clamp(21px, 5.8vw, 28px); font-weight: 900; line-height: 1.4; letter-spacing: .04em;
+    text-shadow: 0 2px 0 rgba(0,0,0,.35);
+  }
+  .kanban p { margin: 6px 0 0; font-weight: 700; font-size: 15px; color: #FFD9A8; }
+
+  .card {
+    margin-top: 18px; background: var(--paper); border-radius: 16px; padding: 18px 16px;
+    box-shadow: 0 2px 8px rgba(90,52,32,.12);
+  }
+  .card h2 { margin: 0 0 8px; font-size: 18px; font-weight: 900; color: var(--brown); }
+  .card ul { margin: 0; padding-left: 1.2em; }
+  .card li { margin: 2px 0; }
+  .note { font-size: 13.5px; color: var(--sub); }
+  .badge { display: inline-block; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 2px; background: #EFE4D8; color: var(--sub); }
+
+  .field { margin-top: 20px; }
+  .field:first-of-type { margin-top: 4px; }
+  .field label.ttl { display: block; font-weight: 800; font-size: 16px; margin-bottom: 6px; }
+  .field input[type=url], .field input[type=text], .field input[type=email], .field textarea {
+    width: 100%; font: inherit; font-size: 16px; color: var(--ink);
+    padding: 12px 14px; border-radius: 12px; border: 2px solid var(--line); background: #fff;
+  }
+  .field textarea { min-height: 110px; resize: vertical; }
+  .field input:focus, .field textarea:focus { outline: none; border-color: var(--orange); }
+
+  .drop {
+    display: block; border: 2px dashed #D6B998; border-radius: 14px; background: #FFF8EE;
+    padding: 20px 12px; text-align: center; cursor: pointer; font-weight: 800; color: var(--brown);
+  }
+  .drop.over { background: var(--orange-soft); }
+  .drop small { display: block; font-weight: 400; color: var(--sub); }
+  .drop input { display: none; }
+  .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #eee; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb button {
+    position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%;
+    border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; line-height: 1;
+  }
+  .count { margin-top: 6px; font-size: 13.5px; color: var(--sub); }
+
+  .divider { margin: 26px 0 0; padding-top: 16px; border-top: 2px dotted var(--line); font-size: 14px; color: var(--sub); }
+
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+  .error { margin-top: 16px; color: var(--red); font-weight: 800; }
+  .send {
+    margin-top: 22px; width: 100%; font: inherit; font-size: 18px; font-weight: 900; color: #fff;
+    min-height: 58px; border: 0; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(180deg, #E5853A, #C9651E); box-shadow: 0 4px 0 #9A4B14;
+  }
+  .send:active { transform: translateY(2px); box-shadow: 0 2px 0 #9A4B14; }
+  .send:disabled { opacity: .6; cursor: default; }
+
+  .done { text-align: center; }
+  .done .big { font-size: 42px; margin: 0; }
+  .done h2 { font-size: 20px; }
+  .again {
+    margin-top: 14px; font: inherit; font-weight: 800; color: var(--brown);
+    padding: 10px 18px; border-radius: 12px; border: 2px solid var(--line); background: #fff; cursor: pointer;
+  }
+
+  footer { max-width: 640px; margin: 0 auto; padding: 0 16px 48px; text-align: center; font-size: 14px; color: var(--sub); }
+</style>
+</head>
+<body>
+
+<div class="hero" aria-hidden="true">
+  <div class="photo" id="hero-photo"></div>
+  <svg class="bowl" viewBox="0 0 300 150">
+    <g fill="none" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-linecap="round">
+      <path d="M110 40 q-10 -14 0 -26 q10 -12 0 -26" />
+      <path d="M150 34 q-10 -14 0 -26 q10 -12 0 -26" />
+      <path d="M190 40 q-10 -14 0 -26 q10 -12 0 -26" />
+    </g>
+    <ellipse cx="150" cy="70" rx="120" ry="18" fill="#F3D9A4" />
+    <g fill="none" stroke="#E9C57E" stroke-width="3" stroke-linecap="round">
+      <path d="M60 70 q20 -10 40 0 t40 0 t40 0 t40 0 t20 0" />
+      <path d="M70 76 q20 -10 40 0 t40 0 t40 0 t40 0" />
+    </g>
+    <path d="M30 70 h240 q-8 70 -120 78 q-112 -8 -120 -78 z" fill="#B8442E" />
+    <path d="M30 70 h240" stroke="#7E2A1B" stroke-width="5" />
+    <path d="M70 100 q80 20 160 0" stroke="#E8B04A" stroke-width="3" fill="none" />
+  </svg>
+  <div class="noren"><span>年</span><span>末</span><span>年</span><span>始</span></div>
+</div>
+
+<main>
+  <div class="kanban">
+    <h1>年末年始も営業している<br>飲食店、教えてください</h1>
+    <p>12月29日〜1月5日｜岩手県内</p>
+  </div>
+
+  <section class="card">
+    <h2>こんな情報を探しています</h2>
+    <ul>
+      <li>岩手県内で、年末年始（12/29〜1/5）に営業している<b>飲食店</b></li>
+      <li>お店のSNSの投稿・営業案内の貼り紙の写真など、なんでもOK</li>
+      <li>居酒屋などの飲み屋さんはのぞきます</li>
+    </ul>
+    <p class="note" style="margin:10px 0 0">いただいた情報は運営（こぎ）が確認して、年末年始の営業一覧に載せるか決めます。必ず載るわけではありません。</p>
+  </section>
+
+  <form class="card" id="form" novalidate>
+    <h2>情報を送る</h2>
+    <p class="note" style="margin:0 0 10px">リンク・画像・ひとこと の<b>どれか1つだけ</b>で送れます。</p>
+
+    <div class="field">
+      <label class="ttl" for="link">情報元のリンク<span class="badge">任意</span></label>
+      <input type="url" id="link" name="link" inputmode="url" placeholder="InstagramやXの投稿、お店のページなど" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <span class="ttl" style="display:block;font-weight:800;margin-bottom:6px">営業案内の画像<span class="badge">任意・20枚まで</span></span>
+      <label class="drop" id="drop">
+        ＋ 画像をえらぶ
+        <small>スクリーンショットや写真をそのまま送れます</small>
+        <input type="file" id="files" accept="image/*" multiple>
+      </label>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="count" id="count" hidden></div>
+    </div>
+
+    <div class="field">
+      <label class="ttl" for="comment">ひとこと<span class="badge">任意</span></label>
+      <textarea id="comment" name="comment" maxlength="2000" placeholder="例）〇〇食堂、1月2日から営業してました！"></textarea>
+    </div>
+
+    <p class="divider">ここから下は書かなくても大丈夫です。</p>
+
+    <div class="field">
+      <label class="ttl" for="name">お名前・ニックネーム<span class="badge">任意</span></label>
+      <input type="text" id="name" name="name" maxlength="100" autocomplete="nickname">
+    </div>
+
+    <div class="field">
+      <label class="ttl" for="email">メールアドレス<span class="badge">任意</span></label>
+      <input type="email" id="email" name="email" maxlength="200" autocomplete="email" placeholder="確認したいことがあったときだけ連絡します">
+    </div>
+
+    <div class="hp" aria-hidden="true">
+      <label>ここは空のままにしてください<input type="text" id="website" tabindex="-1" autocomplete="off"></label>
+    </div>
+
+    <div class="error" id="error" role="alert" hidden></div>
+    <button class="send" type="submit" id="send">この内容で送る</button>
+  </form>
+
+  <section class="card done" id="done" hidden>
+    <p class="big">🍜</p>
+    <h2>ありがとうございます！</h2>
+    <p>情報を受け取りました。確認して、一覧に載せるか決めますね。</p>
+    <button class="again" type="button" id="again">ほかのお店も送る</button>
+  </section>
+</main>
+
+<footer>
+  <a href="../">岩手県イベント情報（こぎの岩手カレンダー）</a>
+</footer>
+
+<script>
+(function () {
+  // ▼ 受け取り先（Google Apps Script の「ウェブアプリのURL」）をここに入れる
+  var ENDPOINT = "";
+  // ▼ トップの写真（このフォルダに置いたファイル名）。空ならイラストを表示
+  var HERO_IMAGE = "";
+
+  var MAX_FILES = 20;
+  var MAX_SIDE = 1600;   // 画像は長い辺1600pxに縮めてから送る
+  var QUALITY = 0.82;
+
+  if (HERO_IMAGE) {
+    var ph = document.getElementById("hero-photo");
+    ph.style.setProperty("--img", "url('" + HERO_IMAGE + "')");
+    ph.classList.add("has-img");
+    document.querySelector(".hero svg.bowl").style.display = "none";
+  }
+
+  var form = document.getElementById("form");
+  var filesInput = document.getElementById("files");
+  var drop = document.getElementById("drop");
+  var thumbs = document.getElementById("thumbs");
+  var countEl = document.getElementById("count");
+  var errorEl = document.getElementById("error");
+  var sendBtn = document.getElementById("send");
+  var picked = [];
+
+  function showError(msg) { errorEl.textContent = msg; errorEl.hidden = !msg; }
+
+  function addFiles(list) {
+    showError("");
+    var over = false;
+    Array.prototype.forEach.call(list, function (f) {
+      if (!/^image\//.test(f.type)) return;
+      if (picked.length >= MAX_FILES) { over = true; return; }
+      picked.push(f);
+    });
+    if (over) showError("画像は" + MAX_FILES + "枚までです。");
+    renderThumbs();
+  }
+
+  function renderThumbs() {
+    thumbs.innerHTML = "";
+    picked.forEach(function (f, i) {
+      var d = document.createElement("div");
+      d.className = "thumb";
+      var img = document.createElement("img");
+      img.alt = "";
+      img.src = URL.createObjectURL(f);
+      img.onload = function () { URL.revokeObjectURL(img.src); };
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "×";
+      b.setAttribute("aria-label", (i + 1) + "枚目を取り消す");
+      b.onclick = function () { picked.splice(i, 1); renderThumbs(); };
+      d.appendChild(img); d.appendChild(b);
+      thumbs.appendChild(d);
+    });
+    countEl.hidden = picked.length === 0;
+    countEl.textContent = picked.length + "枚 / " + MAX_FILES + "枚";
+  }
+
+  filesInput.addEventListener("change", function () { addFiles(filesInput.files); filesInput.value = ""; });
+  ["dragenter", "dragover"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function (e) { addFiles(e.dataTransfer.files); });
+
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var s = Math.min(1, MAX_SIDE / Math.max(w, h));
+        var c = document.createElement("canvas");
+        c.width = Math.round(w * s); c.height = Math.round(h * s);
+        var ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/jpeg", QUALITY).split(",")[1]);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("画像を読み込めませんでした: " + file.name)); };
+      img.src = url;
+    });
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    showError("");
+    var link = document.getElementById("link").value.trim();
+    var comment = document.getElementById("comment").value.trim();
+    var name = document.getElementById("name").value.trim();
+    var email = document.getElementById("email").value.trim();
+
+    if (!link && !comment && picked.length === 0) {
+      showError("リンク・画像・ひとこと のどれか1つを入れてください。");
+      return;
+    }
+    if (link && !/^https?:\/\/\S+$/i.test(link)) {
+      showError("リンクは https:// から始まる形で入れてください。");
+      return;
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showError("メールアドレスの形が正しくないようです（空のままでも送れます）。");
+      return;
+    }
+    if (!ENDPOINT) {
+      showError("ただいま準備中です。もうしばらくお待ちください。");
+      return;
+    }
+
+    sendBtn.disabled = true;
+    sendBtn.textContent = picked.length ? "画像を準備しています…" : "送っています…";
+
+    Promise.all(picked.map(shrink)).then(function (images) {
+      sendBtn.textContent = "送っています…";
+      var body = JSON.stringify({
+        link: link, comment: comment, name: name, email: email,
+        website: document.getElementById("website").value,
+        images: images
+      });
+      return fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: body });
+    }).then(function (res) {
+      return res.json().catch(function () { return { ok: res.ok }; });
+    }).then(function (r) {
+      if (!r || !r.ok) throw new Error((r && r.error) || "送れませんでした");
+      form.hidden = true;
+      document.getElementById("done").hidden = false;
+      window.scrollTo({ top: document.getElementById("done").offsetTop - 20, behavior: "smooth" });
+    }).catch(function (err) {
+      showError("送れませんでした。時間をおいてもう一度お試しください。（" + err.message + "）");
+    }).then(function () {
+      sendBtn.disabled = false;
+      sendBtn.textContent = "この内容で送る";
+    });
+  });
+
+  document.getElementById("again").addEventListener("click", function () {
+    form.reset(); picked = []; renderThumbs(); showError("");
+    document.getElementById("done").hidden = true;
+    form.hidden = false;
+    window.scrollTo({ top: form.offsetTop - 20, behavior: "smooth" });
+  });
+})();
+</script>
+</body>
+</html>

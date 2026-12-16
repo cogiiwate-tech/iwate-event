@@ -79,6 +79,7 @@
   .result-date { font-size: 13.5px; font-weight: 800; color: var(--sub); margin: 4px 4px -2px; }
   .result-date.past { color: #9C8C8F; }
   .more { margin-top: 10px; width: 100%; font: inherit; cursor: pointer; }
+  .more::after { content: "▼"; }
   .views {
     display: flex; margin: 14px 0 0; padding: 4px; gap: 4px;
     background: var(--paper); border-radius: 14px; box-shadow: 0 2px 6px rgba(80,40,50,.10);
@@ -141,6 +142,19 @@
     display: flex; flex-direction: column; gap: 6px;
   }
   .day .panel { padding-top: 22px; }
+
+  .poster {
+    display: block; width: 100%; margin: 0 0 6px; padding: 0; border: 0; cursor: pointer;
+    font: inherit; color: var(--ink); text-align: left; background: #FAF5F6; border-radius: 10px; overflow: hidden;
+    position: relative;
+  }
+  .poster img { display: block; width: 100%; height: auto; }
+  .poster .pr {
+    position: absolute; left: 8px; top: 8px; padding: 1px 8px; border-radius: 6px;
+    background: rgba(255,255,255,.94); color: #8A1C1C; font-size: 12.5px; font-weight: 900;
+  }
+  .poster .cap { display: block; padding: 7px 10px; font-size: 13.5px; font-weight: 800; color: var(--maroon); }
+  .poster .cap::after { content: " ▼くわしく"; font-weight: 700; color: var(--sub); }
 
   details.ev { border-radius: 10px; }
   details.ev > summary {
@@ -407,9 +421,28 @@
     head.appendChild(el("span", "day-note", (note ? note + "・" : "") + evs.length + "件"));
     sec.appendChild(head);
     var p = el("div", "panel");
-    evs.forEach(function (ev) { p.appendChild(eventNode(ev, k)); });
+    var nodes = evs.map(function (ev) { return eventNode(ev, k); });
+    // PRのポスター画像は、日付のすぐ下に大きく出す（押すとそのイベントの詳細が開く）
+    evs.forEach(function (ev, i) { if (ev.img) p.appendChild(posterNode(ev, nodes[i])); });
+    nodes.forEach(function (n) { p.appendChild(n); });
     sec.appendChild(p);
     return sec;
+  }
+
+  function posterNode(ev, detailsNode) {
+    var b = el("button", "poster");
+    b.type = "button";
+    var img = el("img");
+    img.src = ev.img; img.loading = "lazy"; img.alt = "";
+    img.onerror = function () { if (b.parentNode) b.parentNode.removeChild(b); };   // 画像が無いときは出さない
+    b.appendChild(img);
+    b.appendChild(el("span", "pr", ev.tag || "PR"));
+    b.appendChild(el("span", "cap", (ev.muni ? "【" + ev.muni + "】" : "") + ev.name));
+    b.onclick = function () {
+      detailsNode.open = true;
+      detailsNode.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    return b;
   }
 
   function ongoingBlock(title, evs) {
@@ -424,11 +457,29 @@
   function emptyBox(text) { list.appendChild(el("div", "empty", text)); }
 
   // ---- 日付ごとの一覧（これからの予定） ----
+  var showAll = false;   // 「もっと先のイベントを見る」を押したら true
   function renderList() {
     var data = byDay(DATA.events, today, "9999-12-31");
     if (data.ongoing.length) list.appendChild(ongoingBlock("開催中（長く続くイベント）", data.ongoing));
     var keys = Object.keys(data.days).sort();
-    keys.forEach(function (k) { list.appendChild(daySection(k, data.days[k])); });
+    // まずは1か月分（きょう〜来月の同じ日）だけ。その先はボタンを押したら出す
+    var limit = iso(new Date(now.getFullYear(), now.getMonth() + 1, now.getDate()));
+    var near = keys.filter(function (k) { return k <= limit; });
+    var later = keys.filter(function (k) { return k > limit; });
+    if (!near.length) { near = keys; later = []; }   // 1か月以内に何もない市町村は、最初から全部出す
+    var shown = showAll ? keys : near;
+    shown.forEach(function (k) { list.appendChild(daySection(k, data.days[k])); });
+    if (!showAll && later.length) {
+      var n = later.reduce(function (t, k) { return t + data.days[k].length; }, 0);
+      var more = el("button", "btn sub more", md(later[0]) + "（" + WD[toDate(later[0]).getDay()] + "）以降のイベントも見る（" + n + "件）");
+      more.type = "button";
+      more.onclick = function () {
+        showAll = true; render();
+        var target = document.getElementById("d-" + later[0]);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+      list.appendChild(more);
+    }
     if (!keys.length && !data.ongoing.length) emptyBox("いま登録されているイベントはありません。");
   }
 

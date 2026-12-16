@@ -74,6 +74,7 @@ def split_title(summary):
         rest = after
     return " ".join(tags).strip(), "", "", rest.strip()
 
+POSTER_KEYS = ("ポスター", "チラシ", "画像")   # 説明文のこの項目は、ポスター画像として扱う
 WD = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
 JST = dt.timezone(dt.timedelta(hours=9))
 URL_RE = re.compile(r"https?://[^\s<>\"'　）】」]+")
@@ -281,16 +282,29 @@ def build(raw, lo, hi):
         loc = ev.get("location", "").strip()
         if loc and not any(f["k"] in ("場所", "会場") for f in fields):
             fields.insert(0, {"k": "場所", "t": loc, "u": []})
+        # 【ポスター】xmas.jpg（poster フォルダのファイル名）か、画像のURL → 一覧の日付の下に大きく表示
+        img, rest = "", []
+        for f in fields:
+            if f["k"] in POSTER_KEYS and not img:
+                img = f["u"][0]["url"] if f["u"] else f["t"].split("\n")[0].strip()
+                if img and not img.startswith("http"):
+                    img = "poster/" + img
+            else:
+                rest.append(f)
+        fields = rest
         for s in occurrences(ev, lo, hi):
             e = s + dt.timedelta(days=length)
             if s in skip or e < lo or s > hi:
                 continue
-            items.append({
+            item = {
                 "s": s.isoformat(), "e": e.isoformat(), "time": ev["time"],
                 "tag": tag, "muni": muni, "area": area, "name": name,
                 "color": COLORS.get(area, DEFAULT_COLOR),
                 "long": length >= LONG_DAYS, "f": fields,
-            })
+            }
+            if img:
+                item["img"] = img
+            items.append(item)
     items.sort(key=lambda x: (x["s"], x["muni"], x["name"]))
     return items
 

@@ -421,20 +421,20 @@
     head.appendChild(el("span", "day-note", (note ? note + "・" : "") + evs.length + "件"));
     sec.appendChild(head);
     var p = el("div", "panel");
-    // PRのイベントは、日付のすぐ下にポスターと名前を出す（下の一覧にもそのまま残す）
+    // PRのイベントは、日付のすぐ下に名前とポスターを出す（下の一覧にもそのまま残す）
     evs.forEach(function (ev) { if (ev.img) addPr(p, ev, k); });
     evs.forEach(function (ev) { p.appendChild(eventNode(ev, k)); });
     sec.appendChild(p);
     return sec;
   }
 
-  // ポスターと、そのすぐ下にイベント名の行を足す。画像が無いときは両方とも出さない
+  // イベント名の行と、そのすぐ下にポスターを足す。画像が無いときは両方とも出さない
   function addPr(panel, ev, dayIso) {
     var top = eventNode(ev, dayIso);
     var poster = posterNode(ev, top);
     poster.querySelector("img").addEventListener("error", function () { if (top.parentNode) top.parentNode.removeChild(top); });
-    panel.appendChild(poster);
     panel.appendChild(top);
+    panel.appendChild(poster);
   }
 
   function posterNode(ev, detailsNode) {

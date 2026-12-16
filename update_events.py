@@ -9,12 +9,17 @@ import html
 import json
 import os
 import re
+import csv
+import io
 import urllib.request
 
 ICS_URL = "https://calendar.google.com/calendar/ical/cogi.kaicho%40gmail.com/public/basic.ics"
 YEARS_AHEAD = 2          # くり返しの予定（終わりの日なし）を何年先まで広げるか
 LONG_DAYS = 7            # これより長い催しは「開催中」の欄にまとめる
 HERE = os.path.dirname(os.path.abspath(__file__))
+# PRポスターの掲載リスト（管理ページから登録される表）と、画像の置き場所
+PR_SHEET_CSV = "https://docs.google.com/spreadsheets/d/10iuqi1d0BR9yIMw1y1uaMunoPc6R9lTSIFxFXn_ldGA/export?format=csv"
+PR_IMAGE_URL = "https://drive.google.com/uc?export=download&id=%s"
 
 # カレンダーの市町村別カラー
 C_RED, C_FLAMINGO, C_BLUE, C_YELLOW = "#D50000", "#E67C73", "#039BE5", "#F6BF26"
@@ -309,6 +314,64 @@ def build(raw, lo, hi):
     return items
 
 
+def _get(url, timeout=60):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    return urllib.request.urlopen(req, timeout=timeout).read()
+
+
+def _day(text):
+    """「2026-12-17」「2026/12/17」→ 日付。読めなければ None。"""
+    m = re.match(r"\s*(\d{4})[-/](\d{1,2})[-/](\d{1,2})", text or "")
+    return dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
+
+
+def _key(text):
+    return re.sub(r"[\s　]", "", text or "")
+
+
+def apply_pr(items, today):
+    """PR掲載リストを読み、掲載期間中のイベントにポスター画像を付ける。
+    ここで失敗しても、イベント情報の更新は止めない。"""
+    try:
+        rows = list(csv.reader(io.StringIO(_get(PR_SHEET_CSV).decode("utf-8-sig"))))[1:]
+    except Exception as e:
+        print("PR掲載リストを読めませんでした（ポスターなしで続けます）:", e)
+        return
+    os.makedirs(os.path.join(HERE, "poster"), exist_ok=True)
+    shown = 0
+    for row in rows:
+        row = (row + [""] * 6)[:6]
+        _, title, start, end, file_id, status = [c.strip() for c in row]
+        start, end = _day(start), _day(end)
+        if not title or not start or not end or "取り下げ" in status:
+            continue
+        if not (start <= today <= end) or not re.match(r"^[\w-]{10,}$", file_id):
+            continue
+        name = "pr-%s.jpg" % file_id
+        try:
+            data = _get(PR_IMAGE_URL % file_id)
+            if not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or data[8:12] == b"WEBP"):
+                raise ValueError("画像ではないデータが返ってきました")
+            with open(os.path.join(HERE, "poster", name), "wb") as f:
+                f.write(data)
+        except Exception as e:
+            print("PRの画像を読めませんでした:", title, e)
+            continue
+        _, muni, _, ev_name = split_title(title)
+        want = _key(ev_name or title)
+        hit = 0
+        for it in items:
+            if _key(it["name"]) != want or (muni and ALIASES.get(muni, muni) != it["muni"]):
+                continue
+            if it["e"] < start.isoformat() or it["s"] > end.isoformat():
+                continue
+            it["img"], it["pr"] = "poster/" + name, True
+            hit += 1
+        shown += 1 if hit else 0
+        print("PR:", title, "→", "%d件のイベントに表示" % hit if hit else "同じ名前のイベントが見つかりません")
+    print("PRポスター: 掲載中 %d件" % shown)
+
+
 def fetch_calendar(tries=4):
     """カレンダーを読み込む。通信が不安定なときは少し待って読み直す。"""
     import time
@@ -337,6 +400,7 @@ def main():
     items = build(raw, dt.date(2000, 1, 1), today + dt.timedelta(days=365 * YEARS_AHEAD))
     if not items:
         raise SystemExit("予定が1件も読めませんでした")
+    apply_pr(items, today)
 
     # 月ごとのデータ（カレンダー用）: data/2026-11.json など
     months = {}

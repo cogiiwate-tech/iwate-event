@@ -436,7 +436,7 @@
     img.src = ev.img; img.loading = "lazy"; img.alt = "";
     img.onerror = function () { if (b.parentNode) b.parentNode.removeChild(b); };   // 画像が無いときは出さない
     b.appendChild(img);
-    b.appendChild(el("span", "pr", ev.tag || "PR"));
+    b.appendChild(el("span", "pr", "PR"));
     b.appendChild(el("span", "cap", (ev.muni ? "【" + ev.muni + "】" : "") + ev.name));
     b.onclick = function () {
       detailsNode.open = true;
@@ -449,7 +449,9 @@
     var frag = document.createDocumentFragment();
     frag.appendChild(el("h2", "sec-title", title));
     var p = el("div", "panel");
-    evs.forEach(function (ev) { p.appendChild(eventNode(ev)); });
+    var nodes = evs.map(function (ev) { return eventNode(ev); });
+    evs.forEach(function (ev, i) { if (ev.img) p.appendChild(posterNode(ev, nodes[i])); });
+    nodes.forEach(function (n) { p.appendChild(n); });
     frag.appendChild(p);
     return frag;
   }

@@ -421,12 +421,20 @@
     head.appendChild(el("span", "day-note", (note ? note + "・" : "") + evs.length + "件"));
     sec.appendChild(head);
     var p = el("div", "panel");
-    var nodes = evs.map(function (ev) { return eventNode(ev, k); });
-    // PRのポスター画像は、日付のすぐ下に大きく出す（押すとそのイベントの詳細が開く）
-    evs.forEach(function (ev, i) { if (ev.img) p.appendChild(posterNode(ev, nodes[i])); });
-    nodes.forEach(function (n) { p.appendChild(n); });
+    // PRのイベントは、日付のすぐ下にポスターと名前を出す（下の一覧にもそのまま残す）
+    evs.forEach(function (ev) { if (ev.img) addPr(p, ev, k); });
+    evs.forEach(function (ev) { p.appendChild(eventNode(ev, k)); });
     sec.appendChild(p);
     return sec;
+  }
+
+  // ポスターと、そのすぐ下にイベント名の行を足す。画像が無いときは両方とも出さない
+  function addPr(panel, ev, dayIso) {
+    var top = eventNode(ev, dayIso);
+    var poster = posterNode(ev, top);
+    poster.querySelector("img").addEventListener("error", function () { if (top.parentNode) top.parentNode.removeChild(top); });
+    panel.appendChild(poster);
+    panel.appendChild(top);
   }
 
   function posterNode(ev, detailsNode) {
@@ -437,7 +445,6 @@
     img.onerror = function () { if (b.parentNode) b.parentNode.removeChild(b); };   // 画像が無いときは出さない
     b.appendChild(img);
     b.appendChild(el("span", "pr", "PR"));
-    b.appendChild(el("span", "cap", (ev.muni ? "【" + ev.muni + "】" : "") + ev.name));
     b.onclick = function () {
       detailsNode.open = true;
       detailsNode.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -449,9 +456,8 @@
     var frag = document.createDocumentFragment();
     frag.appendChild(el("h2", "sec-title", title));
     var p = el("div", "panel");
-    var nodes = evs.map(function (ev) { return eventNode(ev); });
-    evs.forEach(function (ev, i) { if (ev.img) p.appendChild(posterNode(ev, nodes[i])); });
-    nodes.forEach(function (n) { p.appendChild(n); });
+    evs.forEach(function (ev) { if (ev.img) addPr(p, ev); });
+    evs.forEach(function (ev) { p.appendChild(eventNode(ev)); });
     frag.appendChild(p);
     return frag;
   }

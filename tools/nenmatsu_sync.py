@@ -232,6 +232,11 @@ def add_banner(text):
     return text.replace("</style>", BANNER_CSS + "</style>").replace(spot, BANNER + spot)
 
 
+def drop_notice(text):
+    """ページ下の「盛岡八幡宮 初詣の交通規制メモ」は載せない（こぎの希望）。"""
+    return re.sub(r'<section class="notice">(?:(?!</section>).)*?交通規制(?:(?!</section>).)*?</section>\s*', "", text, flags=re.S)
+
+
 def add_koe(text):
     """お店ごとのコメント枠（みんなの声）を読み込む1行を、ページの最後に足す。"""
     tag = '<script src="koe.js"></script>'
@@ -270,7 +275,7 @@ def restyle(body):
         if old not in text:
             print("見た目の直しを入れられない所がありました:", old)
         text = text.replace(old, new, 1)
-    return add_koe(add_banner(add_notes(text))).encode("utf-8")
+    return add_koe(add_banner(add_notes(drop_notice(text)))).encode("utf-8")
 
 
 def fetch():

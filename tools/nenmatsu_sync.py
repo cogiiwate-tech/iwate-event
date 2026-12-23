@@ -28,6 +28,11 @@ HTML_URL = os.environ.get("NENMATSU_HTML_URL") or DRIVE + "1IgZZz2TBsIUlYJ-dn0WF
 PUBLIC_URL = os.environ.get("NENMATSU_PUBLIC_URL") or "https://iwate.sakkorabase.com/nenmatsu/"
 WAIT = int(os.environ.get("NENMATSU_WAIT", "45"))
 JST = dt.timezone(dt.timedelta(hours=9))
+# 岩手県の33市町村（ここにない市町村のお店は載せない）
+IWATE = ["盛岡市", "宮古市", "大船渡市", "花巻市", "北上市", "久慈市", "遠野市", "一関市", "陸前高田市",
+         "釜石市", "二戸市", "八幡平市", "奥州市", "滝沢市", "雫石町", "葛巻町", "岩手町", "紫波町",
+         "矢巾町", "西和賀町", "金ケ崎町", "金ヶ崎町", "平泉町", "住田町", "大槌町", "山田町", "岩泉町",
+         "田野畑村", "普代村", "軽米町", "野田村", "九戸村", "洋野町", "一戸町"]
 LAST_DAY = dt.date(2027, 1, 6)   # この日を過ぎたら自動反映を止める
 
 
@@ -91,6 +96,29 @@ def read_counts(text):
     return shops, int(m.group(1)) if m else None
 
 
+def in_iwate(row):
+    """岩手県のお店か。場所がはっきり県外と分かるものだけ False（空欄や「県内各地」などは残す）。"""
+    area, note = row[1].strip(), str(row[6]).strip()
+    if any(area.startswith(m) for m in IWATE):
+        return True
+    if re.match(r"(北海道|東京都|(大阪|京都)府|(?!岩手)[^\s・]{2,3}県(?!内|産|北|南|央|民|外|道|立|庁))", note):
+        return False
+    return not re.search(r"[市町村]$", area)
+
+
+def only_iwate(text):
+    """岩手県外のお店を外したページと、外したお店の名前を返す。県外がなければ元のまま。"""
+    m = re.search(r"var SHOPS\s*=\s*", text)
+    rows, end = json.JSONDecoder().raw_decode(text, m.end())
+    out = [r[0] for r in rows if not in_iwate(r)]
+    if not out:
+        return text, out
+    keep = [r for r in rows if in_iwate(r)]
+    text = text[:m.end()] + json.dumps(keep, ensure_ascii=False).replace("</", "<\\/") + text[end:]
+    text = re.sub(r"<b>\d+件</b>(\s*掲載中)", lambda k: "<b>%d件</b>%s" % (len(keep), k.group(1)), text)
+    return text, out
+
+
 def fetch():
     """2つのファイルを読む。入れ替えの途中に当たることがあるので、合わなければ少し待って読み直す。"""
     error = None
@@ -129,8 +157,13 @@ def check(count, body, state):
     if not shops == shown == count:
         raise Problem("count:%s:%s:%s" % (count, shops, shown),
                       "件数が合いません（管理ファイル%d・お店データ%d・画面の表示%d）" % (count, shops, shown))
+    text, out = only_iwate(text)
+    count -= len(out)
+    if read_counts(text) != (count, count):
+        raise Problem("filter", "県外のお店を外したあとの件数が合いません")
     if count < state["count"] and os.environ.get("ALLOW_DECREASE") != "true":
         raise Problem("decrease:%d" % count, "件数が減っています（%d件→%d件）。こぎの確認が必要です" % (state["count"], count))
+    return text.encode("utf-8"), count, out
 
 
 def sync():
@@ -143,7 +176,7 @@ def sync():
         if body is not None and state.get("rejected") == sha and os.environ.get("ALLOW_DECREASE") != "true":
             return output(result="same")   # 公開後の確認で戻した版は、くり返し出さない
         if body is not None:
-            check(count, body, state)
+            body, count, out = check(count, body, state)
     except Problem as p:
         if state["problem"] == p.key:      # 同じ問題は最初の1回だけ知らせる
             print("前回と同じ問題が続いています:", p.text)
@@ -162,8 +195,9 @@ def sync():
     os.makedirs(os.path.dirname(PAGE), exist_ok=True)
     with open(PAGE, "wb") as f:
         f.write(body)
-    log("反映", count, "%s件→%d件" % (state["count"], count) if state["count"] else "初回の公開")
-    save_state({"sha256": sha, "count": count, "problem": ""})
+    log("反映", count, ("%s件→%d件" % (state["count"], count) if state["count"] else "初回の公開")
+        + ("（県外のため外した：%s）" % "、".join(out) if out else ""))
+    save_state({"sha256": sha, "page_sha256": hashlib.sha256(body).hexdigest(), "count": count, "problem": ""})
     output(result="changed", count=count, sha=sha)
 
 
@@ -176,7 +210,7 @@ def verify():
             body = get(PUBLIC_URL + "?v=%s-%d" % (want["sha256"][:12], n))
             shops, shown = read_counts(body.decode("utf-8"))
             print("公開ページの件数:", shops, shown)
-            if shops == shown == want["count"] and hashlib.sha256(body).hexdigest() == want["sha256"]:
+            if shops == shown == want["count"] and hashlib.sha256(body).hexdigest() == want.get("page_sha256", want["sha256"]):
                 return print("公開ページを確認できました")
         except Exception as e:
             print("公開ページを読めません:", e)

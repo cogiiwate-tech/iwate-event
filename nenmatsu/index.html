@@ -68,6 +68,11 @@ main{padding:20px}
 footer{padding:8px 20px 40px;color:var(--sub);font-size:13px;line-height:1.8}
 .empty{text-align:center;padding:50px 10px;color:var(--sub);font-weight:700}
 @media(max-width:560px){.grid{grid-template-columns:1fr}header{padding-top:26px}.cal{grid-template-columns:repeat(4,1fr)}.day{min-height:104px}.cell .cd{font-size:9px}}
+.boshu{display:flex;align-items:center;gap:14px;background:var(--red);color:#fff;text-decoration:none;border-radius:18px;padding:16px 20px;margin-bottom:18px;line-height:1.5}
+.boshu:hover{filter:brightness(1.06)}.boshu:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.boshu .bt{flex:1;min-width:0}.boshu b{display:block;font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:21px}
+.boshu .bs{font-size:14px;font-weight:500}.boshu .go{flex:none;background:#fff;color:#b3261e;font-weight:700;font-size:14px;border-radius:999px;padding:10px 18px}
+@media(max-width:560px){.boshu{flex-wrap:wrap}.boshu .bt{flex-basis:100%}.boshu .go{width:100%;text-align:center}}
 </style></head><body>
 <header><div class="wrap">
 <div class="kicker">IWATE ・ 2026 → 2027</div>
@@ -80,6 +85,7 @@ footer{padding:8px 20px 40px;color:var(--sub);font-size:13px;line-height:1.8}
 <div class="row" id="areas"><span class="lab">エリア</span></div>
 </div></div>
 <main><div class="wrap">
+<a class="boshu" href="/nenmatsu-oubo/"><span class="bt"><b>情報提供、まだまだ受付中！</b><span class="bs">年末年始にやっているお店を知っていたら、教えてください。</span></span><span class="go">情報を送る →</span></a>
 <section class="calwrap" aria-label="年末年始カレンダー">
 <div class="calhead"><h2>年末年始カレンダー</h2><button class="chip" id="resetDate" type="button">すべての日</button></div>
 <div class="cal" id="cal"></div>

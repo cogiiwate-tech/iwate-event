@@ -211,6 +211,40 @@ def notes(row):
     return {i: v.pop() for i, v in sorted(found.items()) if len(v) == 1 and "" not in v}
 
 
+BANNER_CSS = """.boshu{display:flex;align-items:center;gap:14px;background:var(--red);color:#fff;text-decoration:none;border-radius:18px;padding:16px 20px;margin-bottom:18px;line-height:1.5}
+.boshu:hover{filter:brightness(1.06)}.boshu:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.boshu .bt{flex:1;min-width:0}.boshu b{display:block;font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:21px}
+.boshu .bs{font-size:14px;font-weight:500}.boshu .go{flex:none;background:#fff;color:#b3261e;font-weight:700;font-size:14px;border-radius:999px;padding:10px 18px}
+@media(max-width:560px){.boshu{flex-wrap:wrap}.boshu .bt{flex-basis:100%}.boshu .go{width:100%;text-align:center}}
+"""
+BANNER = """<a class="boshu" href="/nenmatsu-oubo/"><span class="bt"><b>情報提供、まだまだ受付中！</b><span class="bs">年末年始にやっているお店を知っていたら、教えてください。</span></span><span class="go">情報を送る →</span></a>
+"""
+
+
+def add_banner(text):
+    """情報募集フォームへのバナーを、カレンダーのすぐ上に置く。"""
+    spot = '<section class="calwrap"'
+    if 'class="boshu"' in text:
+        return text
+    if text.count(spot) != 1 or text.count("</style>") != 1:
+        print("募集のバナーを入れられませんでした（ページの作りが変わっています）")
+        return text
+    return text.replace("</style>", BANNER_CSS + "</style>").replace(spot, BANNER + spot)
+
+
+def add_koe(text):
+    """お店ごとのコメント枠（みんなの声）を読み込む1行を、ページの最後に足す。"""
+    tag = '<script src="koe.js"></script>'
+    try:
+        with open(os.path.join(ROOT, "nenmatsu", "koe.js"), encoding="utf-8") as f:
+            ready = "__API__" not in f.read()      # 受け取る側の住所が入るまでは出さない
+    except FileNotFoundError:
+        ready = False
+    if tag in text or not ready:
+        return text
+    return re.sub(r"(</body>\s*</html>\s*)$", lambda m: tag + m.group(1), text)
+
+
 def add_notes(text):
     if "var NOTE=" in text:
         return text
@@ -236,7 +270,7 @@ def restyle(body):
         if old not in text:
             print("見た目の直しを入れられない所がありました:", old)
         text = text.replace(old, new, 1)
-    return add_notes(text).encode("utf-8")
+    return add_koe(add_banner(add_notes(text))).encode("utf-8")
 
 
 def fetch():

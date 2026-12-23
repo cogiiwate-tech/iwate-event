@@ -2,18 +2,19 @@ name: 年末年始ページの自動反映
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+  actions: write
+  checks: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - run: |
-          cat > t.py <<'P'
-          import sys,hashlib,json
-          sys.path.insert(0,"tools")
-          import nenmatsu_sync as s
-          m=json.loads(s.get(s.MANIFEST_URL).decode("utf-8-sig")); b=s.get(s.HTML_URL); p=s.get(s.PUBLIC_URL+"?v=test")
-          print("RESULT manifest",m["count"],"html",s.read_counts(b.decode()),hashlib.sha256(b).hexdigest()==m["sha256"],"public",s.read_counts(p.decode()),hashlib.sha256(p).hexdigest()==m["sha256"])
-          P
-          python3 t.py
+          bash tools/nenmatsu_deploy.sh
+          python3 tools/nenmatsu_sync.py verify

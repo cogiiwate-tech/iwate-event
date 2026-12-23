@@ -119,6 +119,27 @@ def only_iwate(text):
     return text, out
 
 
+# 公開前に必ず入れる見た目の直し（こぎの希望）。休業日は「○」ではなく「休み」の文字で出す
+RESTYLE = [
+    ('<span class="lg-x">○ 休み</span>', '<span class="lg-x">休み</span>'),
+    ('x:"○ 休み"', 'x:"休み"'),
+    ('o:"●",x:"○"', 'o:"●",x:"休み"'),
+    (".cell.sel{", ".cell.b-x .cs{font-size:12px;line-height:19.5px;white-space:nowrap}\n.cell.sel{"),
+]
+
+
+def restyle(body):
+    """Museのページに見た目の直しを入れる。すでに直っている・作りが変わった所はそのままにする。"""
+    text = body.decode("utf-8")
+    for old, new in RESTYLE:
+        if new in text:
+            continue
+        if old not in text:
+            print("見た目の直しを入れられない所がありました:", old)
+        text = text.replace(old, new, 1)
+    return text.encode("utf-8")
+
+
 def fetch():
     """2つのファイルを読む。入れ替えの途中に当たることがあるので、合わなければ少し待って読み直す。"""
     error = None
@@ -192,6 +213,7 @@ def sync():
             log("復旧", count, "問題が解消しました（公開中の版のまま）")
             return output(result="recovered")
         return output(result="same")
+    body = restyle(body)
     os.makedirs(os.path.dirname(PAGE), exist_ok=True)
     with open(PAGE, "wb") as f:
         f.write(body)

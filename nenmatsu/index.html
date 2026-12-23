@@ -49,6 +49,7 @@ main{padding:20px}
 .cell{border-radius:9px;padding:5px 0 6px;text-align:center;line-height:1.3;border:2px solid transparent}
 .cell .cd{display:block;font-size:10px;font-weight:700;opacity:.8}
 .cell .cs{display:block;font-size:15px;font-weight:900}
+.cell.b-x .cs{font-size:12px;line-height:19.5px;white-space:nowrap}
 .cell.sel{border-color:var(--red)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:9px}
@@ -81,7 +82,7 @@ footer{padding:8px 20px 40px;color:var(--sub);font-size:13px;line-height:1.8}
 <section class="calwrap" aria-label="年末年始カレンダー">
 <div class="calhead"><h2>年末年始カレンダー</h2><button class="chip" id="resetDate" type="button">すべての日</button></div>
 <div class="cal" id="cal"></div>
-<div class="legend"><span class="lg-o">● 営業</span><span class="lg-s">◐ 短縮・特別営業</span><span class="lg-x">○ 休み</span><span class="lg-q">？ 未確認</span></div>
+<div class="legend"><span class="lg-o">● 営業</span><span class="lg-s">◐ 短縮・特別営業</span><span class="lg-x">休み</span><span class="lg-q">？ 未確認</span></div>
 </section>
 <p class="count" id="count"></p>
 <div class="grid" id="grid"></div>
@@ -101,8 +102,8 @@ var calTiles=DATES.map(function(d,i){var b=document.createElement('button');b.ty
 document.getElementById('resetDate').onclick=function(){selDate=-1;render()};
 var areas=["すべて"];SHOPS.forEach(function(s){if(s[1]&&areas.indexOf(s[1])<0)areas.push(s[1])});
 var areaChips=areas.map(function(a){return chip(areasEl,a,a==="すべて",'area',function(){selArea=a;render()})});
-var LABEL={o:"● 営業",x:"○ 休み",s:"◐ 短縮・特別営業",q:"？ 未確認"};
-var SYM={o:"●",x:"○",s:"◐",q:"？"};
+var LABEL={o:"● 営業",x:"休み",s:"◐ 短縮・特別営業",q:"？ 未確認"};
+var SYM={o:"●",x:"休み",s:"◐",q:"？"};
 function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 function srcHtml(s){if(s[7])return '<div class="src"><a href="'+s[5]+'" target="_blank" rel="noopener">公式サイトを見る ↗</a>　<a href="'+s[7]+'" target="_blank" rel="noopener">Instagramを見る ↗</a></div>';return s[5]?'<div class="src"><a href="'+s[5]+'" target="_blank" rel="noopener">公式の発表を見る ↗</a></div>':''}
 function render(){

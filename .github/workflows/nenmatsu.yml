@@ -1,20 +1,69 @@
 name: 年末年始ページの自動反映
+
 on:
+  schedule:
+    - cron: "13,43 * * * *"
   workflow_dispatch:
+    inputs:
+      allow_decrease:
+        description: 件数が減っていても反映する（こぎの確認ずみのときだけ）
+        type: boolean
+        default: false
+
 permissions:
   contents: write
   actions: write
   checks: read
+
+concurrency:
+  group: nenmatsu-sync
+  cancel-in-progress: false
+
 env:
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
+
 jobs:
-  test:
+  sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - id: sync
+        name: 新しい版があるか確かめる
+        env:
+          ALLOW_DECREASE: ${{ inputs.allow_decrease }}
+        run: python3 tools/nenmatsu_sync.py sync
+      - name: 変更と記録を保存する
+        if: steps.sync.outputs.result != 'same'
+        run: bash tools/nenmatsu_push.sh "nenmatsu ${{ steps.sync.outputs.result }}"
+      - id: publish
+        name: 公開して件数を確かめる
+        if: steps.sync.outputs.result == 'changed'
+        continue-on-error: true
+        run: |
           bash tools/nenmatsu_deploy.sh
           python3 tools/nenmatsu_sync.py verify
+      - name: 確認できなければ前の版に戻す
+        if: steps.publish.outcome == 'failure'
+        run: |
+          prev=$(git log --format=%H --skip=1 -n 1 -- tools/nenmatsu_state.json)
+          if [ -n "$prev" ] && git cat-file -e "$prev:nenmatsu/index.html"; then
+            git checkout "$prev" -- nenmatsu/index.html tools/nenmatsu_state.json
+          else
+            git rm -q nenmatsu/index.html tools/nenmatsu_state.json
+          fi
+          python3 tools/nenmatsu_sync.py restore "${{ steps.sync.outputs.sha }}" "${{ steps.sync.outputs.count }}"
+          bash tools/nenmatsu_push.sh "nenmatsu restore"
+          bash tools/nenmatsu_deploy.sh
+      - name: 問題があったら失敗として知らせる
+        if: steps.sync.outputs.result == 'problem' || steps.publish.outcome == 'failure'
+        run: |
+          tail -n 1 tools/nenmatsu_log.md
+          exit 1

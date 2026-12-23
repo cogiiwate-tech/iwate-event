@@ -128,6 +128,105 @@ RESTYLE = [
 ]
 
 
+DAYS = [(12, 29), (12, 30), (12, 31), (1, 1), (1, 2), (1, 3), (1, 4), (1, 5)]
+DATE = r"(?:(\d{1,2})[/月])?(\d{1,2})日?"
+CLOCK = r"(\d{1,2})(?::(\d{2})|時(半)?)"
+# ◐の中に時間帯の補足を出すための書きかえ。1つでも入れられなければ全部やめる
+NOTE_JS = [
+    ("var SYM={", "var SYM={"),
+    ("LABEL[st]+'</span>'", "LABEL[st]+note(s,selDate,'（','）')+'</span>'"),
+    ("LABEL[c]+'\"><span", "LABEL[c]+note(s,i,'（','）')+'\"><span"),
+    ("<span class=\"cs\">'+SYM[c]+'</span>", "'+(note(s,i)?'<span class=\"cs half\">'+note(s,i).replace('のみ','<br>のみ'):'<span class=\"cs\">'+SYM[c])+'</span>"),
+    (".cell .cs{", ".cell .cs.half{font-size:11px;line-height:1.15;white-space:nowrap}\n.cell .cs{"),
+]
+
+
+def leading_days(seg):
+    """「12/30・31は…」「1/1〜3は…」の先頭の日付を (日の番号の集まり, 残りの文) にする。"""
+    days, month, last, pos, sep = set(), None, None, 0, ""
+    while True:
+        m = re.compile(DATE + r"(?![\d:時])(?:（.）)?").match(seg, pos)
+        if not m or (month is None and not m.group(1)):
+            break
+        month = int(m.group(1) or month)
+        now = (0 if month == 12 else 31) + int(m.group(2))     # 12月1日=1、1月1日=32
+        days |= set(range(last, now + 1)) if sep == "〜" and last else {now}
+        last, pos = now, m.end()
+        s = re.compile(r"[〜・、]").match(seg, pos)
+        if not s:
+            break
+        sep, pos = s.group(), s.end()
+    return {i for i, (mo, d) in enumerate(DAYS) if (0 if mo == 12 else 31) + d in days}, seg[pos:]
+
+
+def time_label(text):
+    """営業の説明文から「午前のみ」などを決める。はっきり言えないときは空。"""
+    text = re.sub(r"（[^）]*）", "", text)
+    text = re.sub(r"午後(\d{1,2})(?=[:時])", lambda k: str(int(k.group(1)) % 12 + 12), text)
+    if re.search(r"予約|受け?渡|引き渡|お渡し|テイクアウト|注文|仕込み|モーニング|未確認", text):
+        return ""
+    if re.search(r"午前(中)?のみ|午後(は)?休み", text):
+        return "午前のみ"
+    if re.search(r"午後のみ|午前(中)?(は)?休み", text):
+        return "午後のみ"
+    if re.search(r"(昼|昼の部|ランチ)のみ|夜(は)?休み", text):
+        return "昼のみ"
+    if re.search(r"(夜|夜の部)のみ", text):
+        return "夜のみ"
+    clock = lambda h, m, half: int(h) + (int(m) / 60 if m else 0.5 if half else 0)
+    starts, ends = [], []
+    for g in re.findall(CLOCK + "〜" + CLOCK, text):
+        starts.append(clock(*g[:3]))
+        ends.append(clock(*g[3:]))
+    if not starts:
+        starts = [clock(*g) for g in re.findall(CLOCK + r"(?:ごろ|頃)?(?:から|より)", text)]
+        ends = [clock(*g) for g in re.findall(CLOCK + r"(?:まで|閉店|閉館)", text)]
+    if starts and min(starts) >= 16:
+        return "夜のみ"
+    if starts and min(starts) >= 12:
+        return "午後のみ"
+    if ends and max(ends) <= 13:
+        return "午前のみ"
+    if starts and ends and min(starts) >= 10 and max(ends) <= 15:
+        return "昼のみ"
+    return ""
+
+
+def notes(row):
+    """短縮営業（s）の日だけ {日の番号: 補足}。同じ日の説明が食い違うときは付けない。"""
+    parts = []
+    for seg in re.split(r"[／。]", row[4]):
+        days, rest = leading_days(seg.strip())
+        if days:
+            parts.append([days, rest])
+        elif parts and re.match(CLOCK, seg.strip()):
+            parts[-1][1] += "／" + seg
+    found = {}
+    for days, rest in parts:
+        for i in days:
+            if row[3][i] == "s":
+                label = time_label(rest)
+                if label or re.search(CLOCK, rest):     # 時間の話でない補足文は無視する
+                    found.setdefault(i, set()).add(label)
+    return {i: v.pop() for i, v in sorted(found.items()) if len(v) == 1 and "" not in v}
+
+
+def add_notes(text):
+    if "var NOTE=" in text:
+        return text
+    m = re.search(r"var SHOPS\s*=\s*", text)
+    if not m or any(text.count(old) != 1 for old, _ in NOTE_JS):
+        print("時間帯の補足を入れられませんでした（ページの作りが変わっています）")
+        return text
+    rows, _ = json.JSONDecoder().raw_decode(text, m.end())
+    table = {n: v for n, v in enumerate(map(notes, rows)) if v}
+    for old, new in NOTE_JS:
+        text = text.replace(old, new)
+    js = ("var NOTE=" + json.dumps(table, ensure_ascii=False) + ";\n"
+          "function note(s,i,a,b){var n=NOTE[SHOPS.indexOf(s)],t=n&&n[i];return t?(a||'')+t+(b||''):''}\n")
+    return text.replace("var SYM={", js + "var SYM={")
+
+
 def restyle(body):
     """Museのページに見た目の直しを入れる。すでに直っている・作りが変わった所はそのままにする。"""
     text = body.decode("utf-8")
@@ -137,7 +236,7 @@ def restyle(body):
         if old not in text:
             print("見た目の直しを入れられない所がありました:", old)
         text = text.replace(old, new, 1)
-    return text.encode("utf-8")
+    return add_notes(text).encode("utf-8")
 
 
 def fetch():

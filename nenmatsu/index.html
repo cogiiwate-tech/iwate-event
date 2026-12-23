@@ -48,6 +48,7 @@ main{padding:20px}
 .mini{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:2px 0}
 .cell{border-radius:9px;padding:5px 0 6px;text-align:center;line-height:1.3;border:2px solid transparent}
 .cell .cd{display:block;font-size:10px;font-weight:700;opacity:.8}
+.cell .cs.half{font-size:11px;line-height:1.15;white-space:nowrap}
 .cell .cs{display:block;font-size:15px;font-weight:900}
 .cell.b-x .cs{font-size:12px;line-height:19.5px;white-space:nowrap}
 .cell.sel{border-color:var(--red)}
@@ -103,6 +104,8 @@ document.getElementById('resetDate').onclick=function(){selDate=-1;render()};
 var areas=["すべて"];SHOPS.forEach(function(s){if(s[1]&&areas.indexOf(s[1])<0)areas.push(s[1])});
 var areaChips=areas.map(function(a){return chip(areasEl,a,a==="すべて",'area',function(){selArea=a;render()})});
 var LABEL={o:"● 営業",x:"休み",s:"◐ 短縮・特別営業",q:"？ 未確認"};
+var NOTE={"4": {"0": "昼のみ"}, "5": {"0": "午前のみ"}, "8": {"2": "昼のみ"}, "10": {"0": "午後のみ", "1": "午後のみ"}, "13": {"2": "昼のみ"}, "19": {"2": "昼のみ", "3": "昼のみ", "4": "昼のみ", "5": "昼のみ"}, "21": {"2": "夜のみ"}, "22": {"4": "昼のみ", "5": "昼のみ", "6": "昼のみ"}, "26": {"1": "昼のみ"}, "32": {"1": "午前のみ"}, "35": {"0": "午前のみ"}, "40": {"2": "午前のみ"}, "44": {"0": "昼のみ", "1": "昼のみ", "2": "昼のみ"}, "52": {"0": "昼のみ", "1": "昼のみ", "6": "昼のみ"}, "56": {"4": "昼のみ", "5": "昼のみ"}, "71": {"3": "夜のみ"}, "77": {"2": "昼のみ", "3": "昼のみ"}, "78": {"2": "昼のみ", "3": "昼のみ"}, "82": {"3": "午後のみ", "4": "午後のみ"}, "83": {"3": "午後のみ"}, "84": {"3": "午後のみ", "4": "午後のみ"}, "86": {"3": "午後のみ"}, "87": {"3": "午後のみ"}, "97": {"2": "昼のみ"}, "105": {"2": "昼のみ"}, "162": {"2": "午前のみ", "4": "午前のみ"}, "163": {"2": "午後のみ", "3": "午後のみ", "5": "午後のみ", "7": "夜のみ"}, "164": {"1": "昼のみ", "4": "昼のみ", "5": "昼のみ"}, "166": {"1": "夜のみ", "4": "夜のみ", "5": "夜のみ"}, "171": {"4": "夜のみ", "5": "夜のみ"}, "177": {"6": "昼のみ"}, "179": {"0": "昼のみ"}};
+function note(s,i,a,b){var n=NOTE[SHOPS.indexOf(s)],t=n&&n[i];return t?(a||'')+t+(b||''):''}
 var SYM={o:"●",x:"休み",s:"◐",q:"？"};
 function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 function srcHtml(s){if(s[7])return '<div class="src"><a href="'+s[5]+'" target="_blank" rel="noopener">公式サイトを見る ↗</a>　<a href="'+s[7]+'" target="_blank" rel="noopener">Instagramを見る ↗</a></div>';return s[5]?'<div class="src"><a href="'+s[5]+'" target="_blank" rel="noopener">公式の発表を見る ↗</a></div>':''}
@@ -120,8 +123,8 @@ function render(){
  document.getElementById('empty').hidden=list.length>0;
  document.getElementById('grid').innerHTML=list.map(function(s){
   var badge='';
-  if(selDate>=0){var st=s[3][selDate]==='?'?'q':s[3][selDate];badge='<span class="badge b-'+st+'">'+DATES[selDate][0]+' '+LABEL[st]+'</span>'}
-  var mini='<div class="mini" role="img" aria-label="12月29日から1月5日までの営業カレンダー">'+DATES.map(function(d,i){var c=s[3][i]==='?'?'q':s[3][i];return '<span class="cell b-'+c+(i===selDate?' sel':'')+'" title="'+d[1]+' '+LABEL[c]+'"><span class="cd">'+d[0]+'</span><span class="cs">'+SYM[c]+'</span></span>'}).join('')+'</div>';
+  if(selDate>=0){var st=s[3][selDate]==='?'?'q':s[3][selDate];badge='<span class="badge b-'+st+'">'+DATES[selDate][0]+' '+LABEL[st]+note(s,selDate,'（','）')+'</span>'}
+  var mini='<div class="mini" role="img" aria-label="12月29日から1月5日までの営業カレンダー">'+DATES.map(function(d,i){var c=s[3][i]==='?'?'q':s[3][i];return '<span class="cell b-'+c+(i===selDate?' sel':'')+'" title="'+d[1]+' '+LABEL[c]+note(s,i,'（','）')+'"><span class="cd">'+d[0]+'</span>'+(note(s,i)?'<span class="cs half">'+note(s,i).replace('のみ','<br>のみ'):'<span class="cs">'+SYM[c])+'</span></span>'}).join('')+'</div>';
   return '<article class="card"><div class="tags">'+(s[1]?'<span class="tag">'+esc(s[1])+'</span>':'')+'<span class="tag">'+esc(s[2])+'</span></div><h2>'+esc(s[0])+'</h2>'+badge+mini+'<p class="sched">'+esc(s[4])+'</p>'+(s[6]?'<p class="meta">'+esc(s[6])+'</p>':'')+srcHtml(s)+'</article>'}).join('');
 }
 document.getElementById('q').addEventListener('input',render);

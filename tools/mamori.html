@@ -1,0 +1,11 @@
+<script>
+/* このページが別のサイトに置かれたり、はめ込まれたりしたときは、本物のページへ案内する */
+(function(){
+var HOME="__HOME__",h=location.hostname;
+var ok=/(^|\.)sakkorabase\.com$|^cogiiwate-tech\.github\.io$|sakkorabase-com\.translate\.goog$|^web\.archive\.org$|^localhost$/.test(h),framed=false;
+try{framed=window.top!==window.self&&!window.top.location.hostname}catch(e){framed=true}
+if(ok&&!framed)return;
+function show(){document.body.innerHTML='<div style="max-width:520px;margin:15vh auto;padding:24px;text-align:center;font-family:sans-serif;line-height:1.9"><p style="font-size:20px;font-weight:700">本物のページはこちらです</p><p>この内容は「こぎの岩手カレンダー」がまとめたものです。最新の情報は、もとのページでご覧ください。</p><p><a target="_top" style="display:inline-block;background:#d63a2f;color:#fff;font-weight:700;padding:12px 24px;border-radius:999px;text-decoration:none" href="'+HOME+'">もとのページを開く</a></p></div>'}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",show);else show();
+})();
+</script>

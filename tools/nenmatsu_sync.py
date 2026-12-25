@@ -361,6 +361,33 @@ def phone(text):
     return text.replace("</head>", PHONE_CSS + "</head>")
 
 
+# 丸ごとコピーされるのを防ぐ（こぎの希望）。出どころの表示と、別のサイトに置かれたときに本物へ案内する1行
+CREDIT_CSS = """<style id="mamori">.credit{font-size:13px;font-weight:700;color:#dfe3f5;margin:10px 0 0}.rights{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.rights a{color:inherit;font-weight:700}@media(max-width:560px){.credit{font-size:11px;margin-top:6px}}</style>
+"""
+CREDIT = '<p class="credit">調べ・まとめ：こぎの岩手カレンダー</p>'
+RIGHTS = ('<div class="rights">この一覧は「こぎの岩手カレンダー」が情報を集めてまとめたものです。一覧やページを丸ごとコピーして、'
+          'ほかのサイトや投稿に使うことはご遠慮ください。ページの紹介やリンクは大歓迎です。<br>'
+          '© 2026 さっこらBASE ／ <a href="https://iwate.sakkorabase.com/nenmatsu/">iwate.sakkorabase.com/nenmatsu</a></div>')
+CANONICAL = '<link rel="canonical" href="https://iwate.sakkorabase.com/nenmatsu/">\n'
+
+
+def protect(text):
+    if '<style id="mamori">' in text:
+        return text
+    if text.count("</head>") != 1 or text.count("</div></header>") != 1 or text.count("</div></footer>") != 1:
+        print("コピー対策を入れられませんでした（ページの作りが変わっています）")
+        return text
+    guard = ""
+    try:
+        with open(os.path.join(ROOT, "tools", "mamori.html"), encoding="utf-8") as f:
+            guard = f.read().replace("__HOME__", "https://iwate.sakkorabase.com/nenmatsu/")
+    except FileNotFoundError:
+        print("tools/mamori.html がありません")
+    text = text.replace("</head>", CANONICAL + CREDIT_CSS + guard + "</head>")
+    text = text.replace("</div></header>", CREDIT + "\n</div></header>")
+    return text.replace("</div></footer>", RIGHTS + "</div></footer>")
+
+
 def restyle(body):
     """Museのページに見た目の直しを入れる。すでに直っている・作りが変わった所はそのままにする。"""
     text = fix_shops(body.decode("utf-8"))
@@ -370,7 +397,7 @@ def restyle(body):
         if old not in text:
             print("見た目の直しを入れられない所がありました:", old)
         text = text.replace(old, new, 1)
-    return phone(add_koe(add_banner(area_select(add_notes(drop_notice(text)))))).encode("utf-8")
+    return protect(phone(add_koe(add_banner(area_select(add_notes(drop_notice(text))))))).encode("utf-8")
 
 
 def fetch():

@@ -96,6 +96,18 @@ def read_counts(text):
     return shops, int(m.group(1)) if m else None
 
 
+def set_shown(text, count, updated):
+    """画面の「〇件 掲載中」と「最新更新」の日付を、実際のデータに合わせる（こぎの希望）。"""
+    text = re.sub(r"<b>\d+件</b>(\s*掲載中)", lambda k: "<b>%d件</b>%s" % (count, k.group(1)), text)
+    try:
+        day = dt.datetime.fromisoformat(updated).astimezone(JST)
+    except (TypeError, ValueError):
+        print("元データの更新日を読めないので、日付はそのままにします")
+        return text
+    return re.sub(r"<b>\d+年\d+月\d+日</b>(\s*最新更新)",
+                  lambda k: "<b>%d年%d月%d日</b>%s" % (day.year, day.month, day.day, k.group(1)), text)
+
+
 def in_iwate(row):
     """岩手県のお店か。場所がはっきり県外と分かるものだけ False（空欄や「県内各地」などは残す）。"""
     area, note = row[1].strip(), str(row[6]).strip()
@@ -343,19 +355,19 @@ def fetch():
             error = Problem("fetch", "管理ファイルを読めませんでした（%s）" % type(e).__name__)
             continue
         if want == load_state()["sha256"]:
-            return want, count, None
+            return want, count, None, ""
         try:
             body = get(HTML_URL)
         except Exception as e:
             error = Problem("fetch", "ページのファイルを読めませんでした（%s）" % type(e).__name__)
             continue
         if hashlib.sha256(body).hexdigest() == want:
-            return want, count, body
+            return want, count, body, man.get("updated_at")
         error = Problem("hash:" + want, "ページのファイルと管理ファイルの組み合わせが合いません")
     raise error
 
 
-def check(count, body, state):
+def check(count, body, state, updated=""):
     try:
         text = body.decode("utf-8")
     except UnicodeDecodeError:
@@ -365,6 +377,9 @@ def check(count, body, state):
     shops, shown = read_counts(text)
     if shops is None or shown is None:
         raise Problem("format", "ページの作りが変わっていて件数を数えられません")
+    if shops == count:      # お店データと管理ファイルが合っていれば、画面の表示はこちらでそろえる
+        text = set_shown(text, count, updated)
+        shops, shown = read_counts(text)
     if not shops == shown == count:
         raise Problem("count:%s:%s:%s" % (count, shops, shown),
                       "件数が合いません（管理ファイル%d・お店データ%d・画面の表示%d）" % (count, shops, shown))
@@ -383,11 +398,11 @@ def sync():
     state = load_state()
     count = "-"
     try:
-        sha, count, body = fetch()
+        sha, count, body, updated = fetch()
         if body is not None and state.get("rejected") == sha and os.environ.get("ALLOW_DECREASE") != "true":
             return output(result="same")   # 公開後の確認で戻した版は、くり返し出さない
         if body is not None:
-            body, count, out = check(count, body, state)
+            body, count, out = check(count, body, state, updated)
     except Problem as p:
         if state["problem"] == p.key:      # 同じ問題は最初の1回だけ知らせる
             print("前回と同じ問題が続いています:", p.text)

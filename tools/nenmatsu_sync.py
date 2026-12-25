@@ -330,6 +330,37 @@ def area_select(text):
     return text
 
 
+# スマホで横が切れず、最初の画面にカレンダーまで収まるようにする（こぎの希望）
+PHONE_CSS = """<style id="phone">
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.mini{grid-template-columns:repeat(8,minmax(0,1fr))}.card,.calwrap{min-width:0;overflow-wrap:anywhere}
+@media(max-width:560px){
+header{padding:14px 14px 12px}header:before{width:120px;height:120px;right:-45px;top:-45px}header:after{display:none}
+.kicker{font-size:11px}h1{font-size:clamp(22px,7.4vw,32px);margin:2px 0 4px}.lead{font-size:12px;line-height:1.55}
+.stats{display:grid;grid-template-columns:auto auto auto;gap:6px;margin-top:8px}.stat{padding:5px 8px;border-radius:10px;font-size:11px;min-width:0}.stat b{font-size:clamp(12px,3.7vw,15px);white-space:nowrap}
+.controls{padding:8px 14px}.controls .wrap{gap:6px}input[type=search],#area{min-height:44px}
+main{padding:10px 14px}
+.boshu{flex-wrap:nowrap;gap:8px;padding:8px 12px;margin-bottom:10px;border-radius:12px}.boshu .bt{flex:1}.boshu b{font-size:14px}.boshu .bs{display:none}.boshu .go{width:auto;font-size:12px;padding:6px 10px;white-space:nowrap}
+.calwrap{padding:10px;margin-bottom:12px;border-radius:14px}.calhead{margin-bottom:8px;flex-wrap:nowrap}.calhead h2{font-size:16px}.calhead .chip{min-height:36px;padding:4px 12px;font-size:13px;white-space:nowrap}
+.cal{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.day{min-height:0;padding:5px 0 6px;border-radius:10px;gap:0}.day .num{font-size:22px}.day .mon,.day .dow{font-size:11px;line-height:1.3}.day .sp{font-size:10px;min-height:0;line-height:1.3}.day .cnt{font-size:11px;margin-top:0;white-space:nowrap}
+.legend{gap:2px 10px;margin-top:8px;font-size:11px}
+.grid{gap:10px;grid-template-columns:minmax(0,1fr)}.card{padding:12px;border-radius:14px;gap:7px}.card h2{font-size:18px}.mini{gap:3px}.sched{font-size:14px;line-height:1.65}
+}
+@media(max-width:350px){.cell .cs.half,.cell.b-x .cs{font-size:10px}.stat{padding:5px 6px}.stats{gap:4px}.boshu b{font-size:13px}.legend{gap:2px 7px;font-size:10px}}
+</style>
+"""
+
+
+def phone(text):
+    if '<style id="phone">' in text:
+        return text
+    if text.count("</head>") != 1:
+        print("スマホ向けの調整を入れられませんでした（ページの作りが変わっています）")
+        return text
+    text = text.replace("お店の名前・場所で探す（例：ラーメン、紫波）", "お店の名前・場所で探す")
+    return text.replace("</head>", PHONE_CSS + "</head>")
+
+
 def restyle(body):
     """Museのページに見た目の直しを入れる。すでに直っている・作りが変わった所はそのままにする。"""
     text = fix_shops(body.decode("utf-8"))
@@ -339,7 +370,7 @@ def restyle(body):
         if old not in text:
             print("見た目の直しを入れられない所がありました:", old)
         text = text.replace(old, new, 1)
-    return add_koe(add_banner(area_select(add_notes(drop_notice(text))))).encode("utf-8")
+    return phone(add_koe(add_banner(area_select(add_notes(drop_notice(text)))))).encode("utf-8")
 
 
 def fetch():

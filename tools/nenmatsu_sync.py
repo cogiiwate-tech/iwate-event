@@ -128,6 +128,24 @@ RESTYLE = [
 ]
 
 
+# お店データの直し（2026-12-25 こぎの確認ずみ）。Muse側が直ったら何もしない
+def fix_shops(text):
+    """彩々華の12/30（休業）の印を「休み」にし、公式か確かめられない山岡家のリンクを外す。"""
+    m = re.search(r"var SHOPS\s*=\s*", text)
+    if not m:
+        return text
+    rows, end = json.JSONDecoder().raw_decode(text, m.end())
+    changed = False
+    for r in rows:
+        if r[0] == "中華食堂 彩々華" and r[3][1] == "o" and "12/30休業" in r[4]:
+            r[3], changed = r[3][0] + "x" + r[3][2:], True
+        if r[0].startswith("ラーメン山岡家") and "yamoakay.pro" in r[5]:
+            r[5], changed = "", True
+    if not changed:
+        return text
+    return text[:m.end()] + json.dumps(rows, ensure_ascii=False).replace("</", "<\\/") + text[end:]
+
+
 DAYS = [(12, 29), (12, 30), (12, 31), (1, 1), (1, 2), (1, 3), (1, 4), (1, 5)]
 DATE = r"(?:(\d{1,2})[/月])?(\d{1,2})日?"
 CLOCK = r"(\d{1,2})(?::(\d{2})|時(半)?)"
@@ -268,7 +286,7 @@ def add_notes(text):
 
 def restyle(body):
     """Museのページに見た目の直しを入れる。すでに直っている・作りが変わった所はそのままにする。"""
-    text = body.decode("utf-8")
+    text = fix_shops(body.decode("utf-8"))
     for old, new in RESTYLE:
         if new in text:
             continue

@@ -284,6 +284,40 @@ def add_notes(text):
     return text.replace("var SYM={", js + "var SYM={")
 
 
+# エリアの丸いボタンを、市町村を選ぶ欄に変える（こぎの希望）。1つでも合わなければ全部やめる
+AREA_SELECT = [
+    ('<div class="row" id="areas"><span class="lab">エリア</span></div>',
+     '<div class="areabox"><label for="area">市町村</label><select id="area"></select></div>'),
+    ("var areasEl=document.getElementById('areas');\n", "var areaEl=document.getElementById('area');\n"),
+    ("var areaChips=areas.map(function(a){return chip(areasEl,a,a===\"すべて\",'area',function(){selArea=a;render()})});",
+     "var AREA_ORDER=" + json.dumps(IWATE, ensure_ascii=False) + ";\n"
+     "function areaRank(a){var n=AREA_ORDER.indexOf(a);return a===\"すべて\"?-1:n<0?99:n}\n"
+     "areas.sort(function(a,b){return areaRank(a)-areaRank(b)});\n"
+     "areas.forEach(function(a){var o=document.createElement('option');o.value=a;"
+     "o.textContent=a+'（'+(a===\"すべて\"?SHOPS:SHOPS.filter(function(s){return s[1]===a})).length+'件）';areaEl.appendChild(o)});\n"
+     "areaEl.value=selArea;\n"
+     "areaEl.addEventListener('change',function(){selArea=areaEl.value;render()});"),
+    (" areaChips.forEach(function(c,i){c.setAttribute('aria-pressed',areas[i]===selArea)});\n",
+     " areaEl.classList.toggle('on',selArea!==\"すべて\");\n"),
+    ("</style>",
+     ".areabox{display:flex;align-items:center;gap:10px}.areabox label{flex:none;font-size:14px;font-weight:700;color:var(--sub)}\n"
+     "#area{flex:1;min-width:0;max-width:420px;min-height:48px;border:2px solid var(--line);border-radius:14px;padding:0 12px;font-size:16px;font-weight:700;font-family:inherit;background:var(--card);color:var(--ink);cursor:pointer}\n"
+     "#area.on{border-color:var(--red)}\n</style>"),
+]
+
+
+def area_select(text):
+    """エリアを「市町村 ▼」の選ぶ欄にする。すでに選ぶ欄ならそのまま。"""
+    if '<select id="area"' in text:
+        return text
+    if any(text.count(old) != 1 for old, _ in AREA_SELECT):
+        print("市町村を選ぶ欄に変えられませんでした（ページの作りが変わっています）")
+        return text
+    for old, new in AREA_SELECT:
+        text = text.replace(old, new)
+    return text
+
+
 def restyle(body):
     """Museのページに見た目の直しを入れる。すでに直っている・作りが変わった所はそのままにする。"""
     text = fix_shops(body.decode("utf-8"))
@@ -293,7 +327,7 @@ def restyle(body):
         if old not in text:
             print("見た目の直しを入れられない所がありました:", old)
         text = text.replace(old, new, 1)
-    return add_koe(add_banner(add_notes(drop_notice(text)))).encode("utf-8")
+    return add_koe(add_banner(area_select(add_notes(drop_notice(text))))).encode("utf-8")
 
 
 def fetch():

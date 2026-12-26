@@ -170,7 +170,10 @@ AREAS = {
     "手もみ煮干し中華 のぶさん": "盛岡市", "パティスリー ア・フォン": "盛岡市", "ダイニングカフェ マップス": "盛岡市",
     "小さなごはん家 日和": "盛岡市", "晴菜（中華居酒屋）": "盛岡市",
     "kurobei_ramen": "一関市", "高橋農園食堂 かりん亭": "紫波町",
+    "Bakerymaru。": "遠野市",
 }
+# 正式な店名に直すお店（2026-12-27 こぎの確認ずみ）。コメントの引きつぎは nenmatsu/koe.js の OLD
+NAMES = {"kurobei_ramen": "らぁー麺や くろべい"}
 
 
 # お店データの直し（2026-12-25 こぎの確認ずみ）。Muse側が直ったら何もしない
@@ -192,6 +195,8 @@ def fix_shops(text):
             r[1], changed = AREAS[r[0]], True
         if r[0] in KOE_DAYS and r[3] == "????????":
             (r[3], r[4]), changed = KOE_DAYS[r[0]], True
+        if r[0] in NAMES:       # ほかの直しは前の名前で探すので、店名は最後に変える
+            r[0], changed = NAMES[r[0]], True
     if not changed:
         return text
     return text[:m.end()] + json.dumps(rows, ensure_ascii=False).replace("</", "<\\/") + text[end:]

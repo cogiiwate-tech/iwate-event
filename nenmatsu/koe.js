@@ -18,7 +18,10 @@ function delBtn(box,key,c){
   .catch(function(){sure=0;b.disabled=false;b.textContent='消せませんでした（もう一度）'})};
  return b}
 function post(o){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(function(r){return r.json()})}
-function keyOf(card){var h=card.querySelector('h2');return h?h.textContent.trim():''}
+/* 店名を直したお店は、前の名前で届いたコメントをそのまま引きつぐ（新しい名前:前の名前） */
+var OLD={'らぁー麺や くろべい':'kurobei_ramen'};
+function nameOf(card){var h=card.querySelector('h2');return h?h.textContent.trim():''}
+function keyOf(card){var n=nameOf(card);return OLD[n]||n}
 function draw(box,key){
  var ls=box.querySelector('.ls'),list=all[key]||[],open=box.dataset.open,own=mine();ls.textContent='';
  (open?list:list.slice(0,3)).forEach(function(c){var i=el('div','it',c.t);i.appendChild(el('small','',c.d));if(own[c.n])i.appendChild(delBtn(box,key,c));ls.appendChild(i)});
@@ -31,7 +34,7 @@ function attach(){
   var box=el('div','koe'),h=el('div','kh','みんなの声 ');h.appendChild(el('small','','（お店の公式発表ではありません）'));box.appendChild(h);
   box.appendChild(el('div','ls'));
   var f=el('form'),t=el('input'),b=el('button','','送る'),m=el('p','msg');
-  t.maxLength=MAX;t.placeholder='例）今日やってたよ';t.setAttribute('aria-label',key+'へのコメント');t.autocomplete='off';
+  t.maxLength=MAX;t.placeholder='例）今日やってたよ';t.setAttribute('aria-label',nameOf(card)+'へのコメント');t.autocomplete='off';
   m.hidden=true;m.setAttribute('role','status');f.appendChild(t);f.appendChild(b);box.appendChild(f);box.appendChild(m);
   function say(x){m.textContent=x;m.hidden=!x}
   f.onsubmit=function(ev){ev.preventDefault();var s=t.value.trim();if(!s||b.disabled)return;

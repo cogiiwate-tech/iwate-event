@@ -140,6 +140,13 @@ RESTYLE = [
 ]
 
 
+# コメント欄に届いた営業日（2026-12-26 こぎの確認ずみ）。Museの印がすべて「未確認」の間だけ入れる
+KOE_DAYS = {
+    "城華": ("xxxxxxxx", "年内は12/28が最終営業日（昼のみ）／年始は1/6（水）から営業再開"),
+    "kurobei_ramen": ("oox?????", "年内は12/30まで営業／年始の営業は未確認"),
+}
+
+
 # お店データの直し（2026-12-25 こぎの確認ずみ）。Muse側が直ったら何もしない
 def fix_shops(text):
     """彩々華の12/30（休業）の印を「休み」にし、公式か確かめられない山岡家のリンクを外す。"""
@@ -153,6 +160,8 @@ def fix_shops(text):
             r[3], changed = r[3][0] + "x" + r[3][2:], True
         if r[0].startswith("ラーメン山岡家") and "yamoakay.pro" in r[5]:
             r[5], changed = "", True
+        if r[0] in KOE_DAYS and r[3] == "????????":
+            (r[3], r[4]), changed = KOE_DAYS[r[0]], True
     if not changed:
         return text
     return text[:m.end()] + json.dumps(rows, ensure_ascii=False).replace("</", "<\\/") + text[end:]

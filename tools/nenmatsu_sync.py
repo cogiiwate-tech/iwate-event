@@ -96,6 +96,24 @@ def read_counts(text):
     return shops, int(m.group(1)) if m else None
 
 
+def fix_marks(text):
+    """「未確認」の印が「q」や全角「？」で書かれていたら、決まりの「?」にそろえる（2026-12-27 これで反映が止まった）。"""
+    m = re.search(r"var SHOPS\s*=\s*", text)
+    if not m:
+        return text
+    try:
+        rows, end = json.JSONDecoder().raw_decode(text, m.end())
+        hit = [r for r in rows if len(r) >= 7 and re.fullmatch(r"[oxs?qQ？]{8}", r[3]) and re.search(r"[qQ？]", r[3])]
+    except (ValueError, TypeError):
+        return text
+    if not hit:
+        return text
+    for r in hit:
+        r[3] = re.sub(r"[qQ？]", "?", r[3])
+    print("未確認の印を「?」にそろえました:", "、".join(r[0] for r in hit))
+    return text[:m.end()] + json.dumps(rows, ensure_ascii=False).replace("</", "<\\/") + text[end:]
+
+
 def set_shown(text, count, updated):
     """画面の「〇件 掲載中」と「最新更新」の日付を、実際のデータに合わせる（こぎの希望）。"""
     text = re.sub(r"<b>\d+件</b>(\s*掲載中)", lambda k: "<b>%d件</b>%s" % (count, k.group(1)), text)
@@ -160,6 +178,8 @@ def fix_shops(text):
             r[3], changed = r[3][0] + "x" + r[3][2:], True
         if r[0].startswith("ラーメン山岡家") and "yamoakay.pro" in r[5]:
             r[5], changed = "", True
+        if r[0] == "フルールきくや 盛岡本店" and r[3][4] == "?" and "1/2営業" in r[4]:   # 2026-12-27 こぎの確認ずみ
+            r[3], changed = r[3][:4] + "o" + r[3][5:], True
         if r[0] in KOE_DAYS and r[3] == "????????":
             (r[3], r[4]), changed = KOE_DAYS[r[0]], True
     if not changed:
@@ -441,6 +461,7 @@ def check(count, body, state, updated=""):
         raise Problem("broken", "ページの文字が読めません")
     if not text.rstrip().lower().endswith("</html>"):
         raise Problem("broken", "ページが途中で切れています")
+    text = fix_marks(text)
     shops, shown = read_counts(text)
     if shops is None or shown is None:
         raise Problem("format", "ページの作りが変わっていて件数を数えられません")

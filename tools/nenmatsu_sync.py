@@ -22,6 +22,7 @@ ROOT = os.environ.get("NENMATSU_ROOT") or os.path.dirname(os.path.dirname(os.pat
 PAGE = os.path.join(ROOT, "nenmatsu", "index.html")
 STATE = os.path.join(ROOT, "tools", "nenmatsu_state.json")
 LOG = os.path.join(ROOT, "tools", "nenmatsu_log.md")
+ADD = os.path.join(ROOT, "tools", "nenmatsu_tsuika.json")   # Museが止まっている間にClaudeが足すお店
 DRIVE = "https://drive.google.com/uc?export=download&id="
 MANIFEST_URL = os.environ.get("NENMATSU_MANIFEST_URL") or DRIVE + "16CyNq66eJDtSaPPhxwBGvGfkmr96KlK9"
 HTML_URL = os.environ.get("NENMATSU_HTML_URL") or DRIVE + "1IgZZz2TBsIUlYJ-dn0WFLurfR5-HDZXm"
@@ -176,6 +177,37 @@ def only_iwate(text):
     text = text[:m.end()] + json.dumps(keep, ensure_ascii=False).replace("</", "<\\/") + text[end:]
     text = re.sub(r"<b>\d+件</b>(\s*掲載中)", lambda k: "<b>%d件</b>%s" % (len(keep), k.group(1)), text)
     return text, out
+
+
+def add_shops(text):
+    """nenmatsu_tsuika.json のお店を足したページと、足した軒数を返す。同じ店名がすでにあれば足さない（Museの方を使う）。"""
+    try:
+        with open(ADD, encoding="utf-8") as f:
+            items = json.load(f)
+    except FileNotFoundError:
+        return text, 0
+    m = re.search(r"var SHOPS\s*=\s*", text)
+    rows, end = json.JSONDecoder().raw_decode(text, m.end())
+    have = {r[0] for r in rows} | {NAMES.get(r[0]) for r in rows}
+    new = []
+    for i in items:
+        r = i["row"]
+        if not readable(r) or not in_iwate(r):
+            raise Problem("add:" + str(r[:1]), "Claudeが足すお店の書き方がおかしいです（%s）" % r[:1])
+        if r[0] not in have:
+            have.add(r[0])
+            new.append(i)
+    if not new:
+        return text, 0
+    rows += [i["row"] for i in new]
+    text = text[:m.end()] + json.dumps(rows, ensure_ascii=False).replace("</", "<\\/") + text[end:]
+    text = re.sub(r"<b>\d+件</b>(\s*掲載中)", lambda k: "<b>%d件</b>%s" % (len(rows), k.group(1)), text)
+    last = dt.date.fromisoformat(max(i["date"] for i in new))
+
+    def newer(k):       # Museの更新日より後に足したときだけ、日付を新しくする
+        d = max(last, dt.date(*map(int, k.group(1, 2, 3))))
+        return "<b>%d年%d月%d日</b>%s" % (d.year, d.month, d.day, k.group(4))
+    return re.sub(r"<b>(\d+)年(\d+)月(\d+)日</b>(\s*最新更新)", newer, text), len(new)
 
 
 # 公開前に必ず入れる見た目の直し（こぎの希望）。休業日は「○」ではなく「休み」の文字で出す
@@ -522,6 +554,10 @@ def check(count, body, state, updated=""):
     count -= len(out)
     if read_counts(text) != (count, count):
         raise Problem("filter", "県外のお店を外したあとの件数が合いません")
+    text, added = add_shops(text)
+    count += added
+    if read_counts(text) != (count, count):
+        raise Problem("add", "お店を足したあとの件数が合いません")
     if count + len(bad) < state["count"] and os.environ.get("ALLOW_DECREASE") != "true":
         raise Problem("decrease:%d" % count, "件数が減っています（%d件→%d件）。こぎの確認が必要です" % (state["count"], count))
     return text.encode("utf-8"), count, out, bad

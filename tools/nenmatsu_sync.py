@@ -191,6 +191,8 @@ def fix_shops(text):
             r[5], changed = "", True
         if r[0] == "フルールきくや 盛岡本店" and r[3][4] == "?" and "1/2営業" in r[4]:   # 2026-12-27 こぎの確認ずみ
             r[3], changed = r[3][:4] + "o" + r[3][5:], True
+        if r[0].startswith("ラーメン山岡家") and r[4] == "年末年始も通常営業":   # 2026-12-27 こぎの確認ずみ
+            r[4], changed = "年中無休・年末年始も通常営業", True
         if not r[1].strip() and r[0] in AREAS:
             r[1], changed = AREAS[r[0]], True
         if r[0] in KOE_DAYS and r[3] == "????????":

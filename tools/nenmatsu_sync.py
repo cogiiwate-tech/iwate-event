@@ -503,10 +503,13 @@ NAME_JS = """function nameHtml(s){return s[5]?'<a class="shop" href="'+esc(s[5])
 function srcHtml(s){return s[7]?'<div class="src"><a href="'+esc(s[7])+'" target="_blank" rel="noopener">Instagramを見る ↗</a></div>':''}
 /* いつも一番下に置くお店（こぎの希望） */
 var SHOP_LAST=[];
-/* 並び順（こぎの希望）：開いている日が多い飲食店 → スーパー・温泉・観光など → 休みが多いお店 → 営業日が確認できない・全部休みのお店。それぞれの中は開いている日が多い順 */
-var NOT_FOOD=["スーパー","買い物","観光","施設","温泉"];
+/* 並び順（こぎの希望）：個人店 → 地元で何店舗もあるお店 → 温泉・観光・施設 → 大手チェーン → スーパー・買い物 → 休みが多いお店 → 営業日が確認できない・全部休みのお店。それぞれの中は開いている日が多い順 */
+var LOCAL_MULTI=["トレンタ","焼肉冷麺やまなか家","焼肉居酒屋やまなか屋","焼肉冷麺ヤマト","焼肉冷麺 三千里","柳家"];
+var BIG_CHAIN=["ラーメン山岡家","丸源ラーメン","幸楽苑","目利きの銀次","モスバーガー","サーティーワン","シャトレーゼ","ドトール","VANSAN","鰻の成瀬","銀座に志かわ","マクドナルド","ケンタッキー","ミスタードーナツ","スターバックス","タリーズ","コメダ","すき家","吉野家","松屋","なか卯","ガスト","サイゼリヤ","ココス","ジョイフル","びっくりドンキー","デニーズ","ロイヤルホスト","ジョナサン","バーミヤン","スシロー","はま寿司","くら寿司","かっぱ寿司","丸亀製麺","はなまるうどん","CoCo壱番屋","カレーハウスCoCo壱番屋","大戸屋","やよい軒","かつや","ほっともっと","リンガーハット","天下一品","餃子の王将","大阪王将","牛角","焼肉きんぐ","安楽亭","ステーキ宮","ビッグボーイ","不二家","魚民","白木屋","笑笑","鳥貴族","串カツ田中"];
+function startsAny(n,l){return l.some(function(k){return n.indexOf(k)===0})}
+function shopKind(s){return ["スーパー","買い物"].indexOf(s[2])>=0?5:["観光","施設","温泉"].indexOf(s[2])>=0?3:startsAny(s[0],BIG_CHAIN)?4:startsAny(s[0],LOCAL_MULTI)?2:1}
 function shopScore(s){var o=0,h=0,x=0;s[3].split('').forEach(function(c){if(c==='o'){o++;h++}else if(c==='s')o++;else if(c==='x')x++});
- var g=SHOP_LAST.indexOf(s[0])>=0?5:o===0?4:x>o?3:NOT_FOOD.indexOf(s[2])>=0?2:1;return [g,-o,x,-h]}
+ var g=SHOP_LAST.indexOf(s[0])>=0?8:o===0?7:x>o?6:shopKind(s);return [g,-o,x,-h]}
 SHOPS=SHOPS.map(function(s,i){return {s:s,k:shopScore(s).concat(i)}}).sort(function(a,b){for(var i=0;i<5;i++)if(a.k[i]!==b.k[i])return a.k[i]-b.k[i];return 0}).map(function(e){return e.s});"""
 NAME_CSS = """<style id="shopname">.card h2 a.shop{color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:5px;display:inline-block;padding:4px 0}.card h2 a.shop:after{content:" ↗";color:var(--red);font-size:.85em}.card h2 a.shop:hover,.card h2 a.shop:active{color:var(--red)}</style>
 """

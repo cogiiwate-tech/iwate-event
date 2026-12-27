@@ -530,6 +530,28 @@ def name_link(text):
     return text.replace("</head>", NAME_CSS + "</head>")
 
 
+# 住所を押すとGoogleマップが開くようにする（こぎの希望）。住所が載っていないお店は、店名と市町村で探す「地図で見る」を付ける
+META_OLD = """(s[6]?'<p class="meta">'+esc(s[6])+'</p>':'')"""
+MAP_JS = """function mapUrl(q){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
+function mapA(q,t){return '<a class="map" href="'+esc(mapUrl(q))+'" target="_blank" rel="noopener" title="Googleマップで見る（別の画面で開きます）">'+esc(t)+'</a>'}
+function metaHtml(s){var name=s[0].replace(/[（）()]/g,' ').trim(),hit=0;
+ var h=String(s[6]||'').split(/([・／])/).map(function(x){if(!hit&&/^(岩手県|[^0-9：:]{1,5}[市町村])/.test(x)&&/[0-9０-９]/.test(x)&&!/[:：]/.test(x)){hit=1;return mapA(name+' '+x,x)}return esc(x)}).join('');
+ return (h?'<p class="meta">'+h+'</p>':'')+(hit?'':'<p class="meta">'+mapA(name+' 岩手県'+(s[1]||''),'地図で見る')+'</p>')}
+"""
+MAP_CSS = """<style id="maplink">.meta a.map{color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px;display:inline-block;padding:5px 0}.meta a.map:before{content:"📍"}.meta a.map:hover,.meta a.map:active{color:var(--red)}</style>
+"""
+
+
+def map_link(text):
+    if '<style id="maplink">' in text:
+        return text
+    if text.count(META_OLD) != 1 or text.count("function nameHtml(s)") != 1 or text.count("</head>") != 1:
+        print("住所を地図へのリンクにできませんでした（ページの作りが変わっています）")
+        return text
+    text = text.replace(META_OLD, "metaHtml(s)").replace("function nameHtml(s)", MAP_JS + "function nameHtml(s)")
+    return text.replace("</head>", MAP_CSS + "</head>")
+
+
 def restyle(body):
     """Museのページに見た目の直しを入れる。すでに直っている・作りが変わった所はそのままにする。"""
     text = fix_shops(body.decode("utf-8"))
@@ -539,7 +561,7 @@ def restyle(body):
         if old not in text:
             print("見た目の直しを入れられない所がありました:", old)
         text = text.replace(old, new, 1)
-    return name_link(protect(phone(add_koe(add_banner(area_select(add_notes(drop_notice(text)))))))).encode("utf-8")
+    return map_link(name_link(protect(phone(add_koe(add_banner(area_select(add_notes(drop_notice(text))))))))).encode("utf-8")
 
 
 def fetch():

@@ -495,6 +495,31 @@ def protect(text):
     return text.replace("</div></footer>", RIGHTS + "</div></footer>")
 
 
+# お店の名前を押すと公式の発表が開くようにし、下の「公式の発表を見る」をなくす（こぎの希望）
+# 公式サイトとInstagramの両方があるお店は、名前→公式サイト、下に「Instagramを見る」だけ残す
+# 名前の文字は変えない（みんなの声が店名で動くため）。矢印は見た目だけで付ける
+NAME_H2 = "<h2>'+esc(s[0])+'</h2>"
+NAME_JS = """function nameHtml(s){return s[5]?'<a class="shop" href="'+esc(s[5])+'" target="_blank" rel="noopener" title="公式の発表を見る（別の画面で開きます）">'+esc(s[0])+'</a>':esc(s[0])}
+function srcHtml(s){return s[7]?'<div class="src"><a href="'+esc(s[7])+'" target="_blank" rel="noopener">Instagramを見る ↗</a></div>':''}
+/* いつも一番下に置くお店（こぎの希望） */
+var SHOP_LAST=["フォックスバーデン"];
+SHOPS.sort(function(a,b){return (SHOP_LAST.indexOf(a[0])<0?0:1)-(SHOP_LAST.indexOf(b[0])<0?0:1)});"""
+NAME_CSS = """<style id="shopname">.card h2 a.shop{color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:5px;display:inline-block;padding:4px 0}.card h2 a.shop:after{content:" ↗";color:var(--red);font-size:.85em}.card h2 a.shop:hover,.card h2 a.shop:active{color:var(--red)}</style>
+"""
+
+
+def name_link(text):
+    if '<style id="shopname">' in text:
+        return text
+    pat = r"(?m)^function srcHtml\(s\)\{.*\}$"
+    if text.count(NAME_H2) != 1 or len(re.findall(pat, text)) != 1 or text.count("</head>") != 1:
+        print("お店の名前をリンクにできませんでした（ページの作りが変わっています）")
+        return text
+    text = re.sub(pat, lambda _: NAME_JS, text)
+    text = text.replace(NAME_H2, "<h2>'+nameHtml(s)+'</h2>")
+    return text.replace("</head>", NAME_CSS + "</head>")
+
+
 def restyle(body):
     """Museのページに見た目の直しを入れる。すでに直っている・作りが変わった所はそのままにする。"""
     text = fix_shops(body.decode("utf-8"))
@@ -504,7 +529,7 @@ def restyle(body):
         if old not in text:
             print("見た目の直しを入れられない所がありました:", old)
         text = text.replace(old, new, 1)
-    return protect(phone(add_koe(add_banner(area_select(add_notes(drop_notice(text))))))).encode("utf-8")
+    return name_link(protect(phone(add_koe(add_banner(area_select(add_notes(drop_notice(text)))))))).encode("utf-8")
 
 
 def fetch():

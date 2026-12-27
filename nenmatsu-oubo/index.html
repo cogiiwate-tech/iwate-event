@@ -173,7 +173,14 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     <p>12月29日〜1月5日｜岩手県内</p>
   </div>
 
-  <section class="card">
+  <section class="card done" id="closed" hidden>
+    <p class="big">🙏</p>
+    <h2>募集は終了しました</h2>
+    <p>ありがとうございました。</p>
+    <p class="note">いただいた情報をまとめたページは、<a href="/nenmatsu/">こちら</a>から見られます。</p>
+  </section>
+
+  <section class="card" id="lead">
     <h2>こんな情報を探しています</h2>
     <ul>
       <li>岩手県内で、年末年始（12/29〜1/5）に営業している<b>飲食店</b></li>
@@ -332,8 +339,23 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     });
   }
 
+  // ▼ 1月6日0時（日本時間）になったら募集を終える（こぎの希望）。開いたままのページからも送れない
+  var CLOSE_AT = Date.UTC(2027, 0, 5, 15, 0, 0);
+  function closeIfOver() {
+    if (Date.now() < CLOSE_AT) return false;
+    form.hidden = true; form.style.display = "none"; sendBtn.disabled = true;
+    document.getElementById("lead").hidden = true;
+    document.getElementById("done").hidden = true;
+    document.getElementById("closed").hidden = false;
+    document.querySelector(".kanban h1").innerHTML = "【岩手】年末年始も営業している<br>飲食店の情報募集";
+    return true;
+  }
+  closeIfOver();
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) closeIfOver(); });
+
   form.addEventListener("submit", function (e) {
     e.preventDefault();
+    if (closeIfOver()) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     showError("");
     var link = document.getElementById("link").value.trim();
     var comment = document.getElementById("comment").value.trim();
@@ -384,6 +406,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   });
 
   document.getElementById("again").addEventListener("click", function () {
+    if (closeIfOver()) return;
     form.reset(); picked = []; renderThumbs(); showError("");
     document.getElementById("done").hidden = true;
     form.hidden = false;

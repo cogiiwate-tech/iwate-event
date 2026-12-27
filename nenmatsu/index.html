@@ -108,6 +108,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </script>
 <style id="shopname">.card h2 a.shop{color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:5px;display:inline-block;padding:4px 0}.card h2 a.shop:after{content:" ↗";color:var(--red);font-size:.85em}.card h2 a.shop:hover,.card h2 a.shop:active{color:var(--red)}</style>
 <style id="maplink">.meta a.map{color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px;display:inline-block;padding:5px 0}.meta a.map:before{content:"📍"}.meta a.map:hover,.meta a.map:active{color:var(--red)}</style>
+<style id="genrecss">.areabox{gap:16px}.pick{display:flex;align-items:center;gap:10px;flex:1;min-width:0}#genre{flex:1;min-width:0;max-width:420px;min-height:48px;border:2px solid var(--line);border-radius:14px;padding:0 12px;font-size:16px;font-weight:700;font-family:inherit;background:var(--card);color:var(--ink);cursor:pointer}#genre.on{border-color:var(--red)}.calbtn{display:flex;gap:6px;flex:none}#todayBtn{background:var(--red);border-color:var(--red);color:#fff}#todayBtn[hidden]{display:none}
+@media(max-width:560px){.areabox{gap:8px}.pick{display:block}.pick label{display:block;font-size:11px;line-height:1.4;margin:0 0 1px 4px}.pick select{width:100%;padding:0 6px;font-size:16px}#genre{min-height:44px}.calhead .calbtn .chip{padding:4px 9px;font-size:12px}}</style>
 </head><body>
 <header><div class="wrap">
 <div class="kicker">IWATE ・ 2026 → 2027</div>
@@ -118,12 +120,12 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </div></header>
 <div class="controls"><div class="wrap">
 <input type="search" id="q" placeholder="お店の名前・場所で探す" aria-label="検索">
-<div class="areabox"><label for="area">市町村</label><select id="area"></select></div>
+<div class="areabox"><div class="pick"><label for="area">市町村</label><select id="area"></select></div><div class="pick"><label for="genre">ジャンル</label><select id="genre"></select></div></div>
 </div></div>
 <main><div class="wrap">
 <a class="boshu" href="/nenmatsu-oubo/"><span class="bt"><b>情報提供、まだまだ受付中！</b><span class="bs">年末年始に営業しているお店や、張り紙などがありましたら、教えてください。</span></span><span class="go">情報を送る →</span></a>
 <section class="calwrap" aria-label="年末年始カレンダー">
-<div class="calhead"><h2>年末年始カレンダー</h2><button class="chip" id="resetDate" type="button">すべての日</button></div>
+<div class="calhead"><h2>年末年始カレンダー</h2><span class="calbtn"><button class="chip" id="todayBtn" type="button" hidden>今日のお店</button><button class="chip" id="resetDate" type="button">すべての日</button></span></div>
 <div class="cal" id="cal"></div>
 <div class="legend"><span class="lg-o">● 営業</span><span class="lg-s">◐ 短縮・特別営業</span><span class="lg-x">休み</span><span class="lg-q">？ 未確認</span></div>
 </section>
@@ -148,6 +150,19 @@ areas.sort(function(a,b){return areaRank(a)-areaRank(b)});
 areas.forEach(function(a){var o=document.createElement('option');o.value=a;o.textContent=a+'（'+(a==="すべて"?SHOPS:SHOPS.filter(function(s){return s[1]===a})).length+'件）';areaEl.appendChild(o)});
 areaEl.value=selArea;
 areaEl.addEventListener('change',function(){selArea=areaEl.value;render()});
+var selGenre="すべて",genreEl=document.getElementById('genre');
+var GENRES=["ラーメン","そば・うどん","焼肉・冷麺・じゃじゃ麺","寿司","洋食・イタリアン","食堂・そのほかの飲食","カフェ","スイーツ・パン","居酒屋","スーパー","買い物","温泉","観光・施設"];
+var GENRE_OF={"ラーメン":["ラーメン"],"そば":["そば・うどん"],"蕎麦":["そば・うどん"],"うどん":["そば・うどん"],"そば・ラーメン":["そば・うどん","ラーメン"],"焼肉・冷麺":["焼肉・冷麺・じゃじゃ麺"],"じゃじゃ麺":["焼肉・冷麺・じゃじゃ麺"],"寿司":["寿司"],"イタリアン":["洋食・イタリアン"],"フレンチ":["洋食・イタリアン"],"ロシア料理":["洋食・イタリアン"],"カフェ":["カフェ"],"スイーツ・パン":["スイーツ・パン"],"スーパー":["スーパー"],"買い物":["買い物"],"温泉":["温泉"],"観光":["観光・施設"],"施設":["観光・施設"]};
+/* 分類が「飲食」のお店のうち、ジャンルがはっきりしているもの */
+var GENRE_NAME={"ちくりん":["ラーメン"],"うどん工房かたつむり":["そば・うどん"],"食道園":["焼肉・冷麺・じゃじゃ麺"],"じゃじゃおいけん 盛岡HITONOKI":["焼肉・冷麺・じゃじゃ麺"],"VANSAN盛岡西青山店":["洋食・イタリアン"],"VANSAN矢巾SC店":["洋食・イタリアン"],"VANSAN北上常盤台店":["洋食・イタリアン"],"JAY'S PIZZA":["洋食・イタリアン"],"燦々（さんさん）":["スイーツ・パン"],"はなむけ（盛岡バスセンター）":["スイーツ・パン"],"味橋屋":["スイーツ・パン"]};
+function genreOf(s){if(isIzakaya(s))return ["居酒屋"].concat(s[2]==="焼肉・冷麺"?["焼肉・冷麺・じゃじゃ麺"]:[]);return GENRE_NAME[s[0]]||GENRE_OF[s[2]]||["食堂・そのほかの飲食"]}
+["すべて"].concat(GENRES).forEach(function(a){var o=document.createElement('option');o.value=a;genreEl.appendChild(o)});
+genreEl.value=selGenre;genreEl.addEventListener('change',function(){selGenre=genreEl.value;render()});
+/* もう片方で選んだ条件に合わせて、一覧の件数を出しなおす */
+function recount(el,hit){[].forEach.call(el.options,function(o){var n=SHOPS.filter(function(s){return hit(s,o.value)}).length;o.textContent=o.value+'（'+n+'件）';o.disabled=!n&&o.value!==el.value&&o.value!=="すべて"})}
+function inArea(s,a){return a==="すべて"||s[1]===a}
+function inGenre(s,g){return g==="すべて"||genreOf(s).indexOf(g)>=0}
+(function(){var t=new Date(Date.now()+9*36e5),k=(t.getUTCMonth()+1)+'/'+t.getUTCDate(),i=-1;if(/^202[67]$/.test(t.getUTCFullYear()))DATES.forEach(function(d,n){if(d[0]===k)i=n});if(i<0)return;var b=document.getElementById('todayBtn');b.hidden=false;b.onclick=function(){selDate=i;render()}})();
 var LABEL={o:"● 営業",x:"休み",s:"◐ 短縮・特別営業",q:"？ 未確認"};
 var NOTE={"4": {"0": "昼のみ"}, "5": {"0": "午前のみ"}, "8": {"2": "昼のみ"}, "9": {"1": "昼のみ"}, "10": {"0": "午後のみ", "1": "午後のみ"}, "13": {"2": "昼のみ"}, "19": {"2": "昼のみ", "3": "昼のみ", "4": "昼のみ", "5": "昼のみ"}, "21": {"2": "夜のみ"}, "22": {"4": "昼のみ", "5": "昼のみ", "6": "昼のみ"}, "32": {"1": "午前のみ"}, "35": {"0": "午前のみ"}, "40": {"2": "午前のみ"}, "43": {"0": "昼のみ", "1": "昼のみ", "2": "昼のみ"}, "51": {"0": "昼のみ", "1": "昼のみ", "6": "昼のみ"}, "54": {"0": "昼のみ", "1": "昼のみ", "2": "昼のみ", "4": "昼のみ", "5": "昼のみ", "6": "昼のみ", "7": "昼のみ"}, "55": {"4": "昼のみ", "5": "昼のみ"}, "70": {"3": "夜のみ"}, "76": {"2": "昼のみ", "3": "昼のみ"}, "77": {"2": "昼のみ", "3": "昼のみ"}, "81": {"3": "午後のみ", "4": "午後のみ"}, "82": {"3": "午後のみ"}, "83": {"3": "午後のみ", "4": "午後のみ"}, "85": {"3": "午後のみ"}, "86": {"3": "午後のみ"}, "96": {"2": "昼のみ"}, "104": {"2": "昼のみ"}, "161": {"2": "午前のみ", "4": "午前のみ"}, "162": {"2": "午後のみ", "3": "午後のみ", "5": "午後のみ", "7": "夜のみ"}, "163": {"1": "昼のみ", "4": "昼のみ", "5": "昼のみ"}, "165": {"1": "夜のみ", "4": "夜のみ", "5": "夜のみ"}, "170": {"4": "夜のみ", "5": "夜のみ"}, "176": {"6": "昼のみ"}, "178": {"0": "昼のみ"}, "180": {"3": "昼のみ"}, "190": {"1": "午前のみ"}, "192": {"2": "昼のみ", "3": "昼のみ"}, "193": {"2": "昼のみ"}, "194": {"3": "午後のみ"}, "196": {"0": "午後のみ", "1": "午後のみ", "2": "午後のみ"}, "197": {"1": "昼のみ"}, "208": {"2": "夜のみ", "3": "午後のみ", "4": "午後のみ", "5": "午後のみ", "7": "昼のみ"}, "209": {"2": "昼のみ"}, "212": {"2": "昼のみ"}, "215": {"2": "昼のみ"}, "291": {"3": "夜のみ"}, "294": {"2": "昼のみ"}, "295": {"2": "昼のみ"}, "300": {"2": "昼のみ"}, "301": {"2": "昼のみ"}, "302": {"2": "昼のみ"}};
 function note(s,i,a,b){var n=NOTE[SHOPS.indexOf(s)],t=n&&n[i];return t?(a||'')+t+(b||''):''}
@@ -168,18 +183,21 @@ var BIG_CHAIN=["ラーメン山岡家","丸源ラーメン","幸楽苑","目利�
 function startsAny(n,l){return l.some(function(k){return n.indexOf(k)===0})}
 function shopKind(s){return ["スーパー","買い物"].indexOf(s[2])>=0?5:["観光","施設","温泉"].indexOf(s[2])>=0?3:startsAny(s[0],BIG_CHAIN)?4:startsAny(s[0],LOCAL_MULTI)?2:1}
 /* 居酒屋と、夜だけの日が多いお店は下のほうへ（予約で入れないことが多いため。こぎの希望）。夜だけの日は「開いている日」を半分に数える */
-var IZAKAYA=["喜想天外","かごのめ"];
+var IZAKAYA=["喜想天外","かごのめ","鬼剣舞 アメリカンワールド店"];
+function isIzakaya(s){return /居酒屋|酒場|目利きの銀次/.test(s[0])||IZAKAYA.indexOf(s[0])>=0}
 function shopScore(s){var o=0,h=0,x=0,e=0,t=typeof NOTE!=='undefined'&&NOTE[SHOP_RAW.indexOf(s)]||{};for(var d in t)if(t[d]==='夜のみ')e++;s[3].split('').forEach(function(c){if(c==='o'){o++;h++}else if(c==='s')o++;else if(c==='x')x++});
- var g=SHOP_LAST.indexOf(s[0])>=0?9:o===0?8:x>o?7:/居酒屋|酒場|目利きの銀次/.test(s[0])||IZAKAYA.indexOf(s[0])>=0||(o>=3&&e*2>=o)?6:shopKind(s);return [g,e/2-o,x,-h]}
+ var g=SHOP_LAST.indexOf(s[0])>=0?9:o===0?8:x>o?7:isIzakaya(s)||(o>=3&&e*2>=o)?6:shopKind(s);return [g,e/2-o,x,-h]}
 /* 「昼のみ」などの目印は並べ替える前の番号で付いているので、元の並びを残してそちらで探す */
 var SHOP_RAW=SHOPS;
 if(typeof NOTE!=='undefined')note=function(s,i,a,b){var n=NOTE[SHOP_RAW.indexOf(s)],t=n&&n[i];return t?(a||'')+t+(b||''):''};
 SHOPS=SHOPS.map(function(s,i){return {s:s,k:shopScore(s).concat(i)}}).sort(function(a,b){for(var i=0;i<5;i++)if(a.k[i]!==b.k[i])return a.k[i]-b.k[i];return 0}).map(function(e){return e.s});
 function render(){
- areaEl.classList.toggle('on',selArea!=="すべて");
+ areaEl.classList.toggle('on',selArea!=="すべて");genreEl.classList.toggle('on',selGenre!=="すべて");
+ recount(areaEl,function(s,a){return inArea(s,a)&&inGenre(s,selGenre)});recount(genreEl,function(s,g){return inGenre(s,g)&&inArea(s,selArea)});
  var q=document.getElementById('q').value.trim();
  var list=SHOPS.filter(function(s){
    if(selArea!=="すべて"&&s[1]!==selArea)return false;
+   if(!inGenre(s,selGenre))return false;
    if(q&&(s[0]+s[1]+s[2]+s[6]).indexOf(q)<0)return false;
    return true});
  calTiles.forEach(function(t,i){t.setAttribute('aria-pressed',i===selDate);var n=list.filter(function(s){return s[3][i]==='o'||s[3][i]==='s'}).length;t.querySelector('.cnt').textContent='営業 '+n+'件'});

@@ -525,9 +525,10 @@ var BIG_CHAIN=["ラーメン山岡家","丸源ラーメン","幸楽苑","目利�
 function startsAny(n,l){return l.some(function(k){return n.indexOf(k)===0})}
 function shopKind(s){return ["スーパー","買い物"].indexOf(s[2])>=0?5:["観光","施設","温泉"].indexOf(s[2])>=0?3:startsAny(s[0],BIG_CHAIN)?4:startsAny(s[0],LOCAL_MULTI)?2:1}
 /* 居酒屋と、夜だけの日が多いお店は下のほうへ（予約で入れないことが多いため。こぎの希望）。夜だけの日は「開いている日」を半分に数える */
-var IZAKAYA=["喜想天外","かごのめ"];
+var IZAKAYA=["喜想天外","かごのめ","鬼剣舞 アメリカンワールド店"];
+function isIzakaya(s){return /居酒屋|酒場|目利きの銀次/.test(s[0])||IZAKAYA.indexOf(s[0])>=0}
 function shopScore(s){var o=0,h=0,x=0,e=0,t=typeof NOTE!=='undefined'&&NOTE[SHOP_RAW.indexOf(s)]||{};for(var d in t)if(t[d]==='夜のみ')e++;s[3].split('').forEach(function(c){if(c==='o'){o++;h++}else if(c==='s')o++;else if(c==='x')x++});
- var g=SHOP_LAST.indexOf(s[0])>=0?9:o===0?8:x>o?7:/居酒屋|酒場|目利きの銀次/.test(s[0])||IZAKAYA.indexOf(s[0])>=0||(o>=3&&e*2>=o)?6:shopKind(s);return [g,e/2-o,x,-h]}
+ var g=SHOP_LAST.indexOf(s[0])>=0?9:o===0?8:x>o?7:isIzakaya(s)||(o>=3&&e*2>=o)?6:shopKind(s);return [g,e/2-o,x,-h]}
 /* 「昼のみ」などの目印は並べ替える前の番号で付いているので、元の並びを残してそちらで探す */
 var SHOP_RAW=SHOPS;
 if(typeof NOTE!=='undefined')note=function(s,i,a,b){var n=NOTE[SHOP_RAW.indexOf(s)],t=n&&n[i];return t?(a||'')+t+(b||''):''};
@@ -570,6 +571,49 @@ def map_link(text):
     return text.replace("</head>", MAP_CSS + "</head>")
 
 
+# 市町村の横に「ジャンル」の選ぶ欄を足す。12/29〜1/5の間は「今日のお店」ボタンも出す（こぎの希望）
+GENRE_EDIT = [
+    ('<div class="areabox"><label for="area">市町村</label><select id="area"></select></div>',
+     '<div class="areabox"><div class="pick"><label for="area">市町村</label><select id="area"></select></div>'
+     '<div class="pick"><label for="genre">ジャンル</label><select id="genre"></select></div></div>'),
+    ('<button class="chip" id="resetDate" type="button">すべての日</button>',
+     '<span class="calbtn"><button class="chip" id="todayBtn" type="button" hidden>今日のお店</button><button class="chip" id="resetDate" type="button">すべての日</button></span>'),
+    ("areaEl.addEventListener('change',function(){selArea=areaEl.value;render()});",
+     "areaEl.addEventListener('change',function(){selArea=areaEl.value;render()});\n" + """var selGenre="すべて",genreEl=document.getElementById('genre');
+var GENRES=["ラーメン","そば・うどん","焼肉・冷麺・じゃじゃ麺","寿司","洋食・イタリアン","食堂・そのほかの飲食","カフェ","スイーツ・パン","居酒屋","スーパー","買い物","温泉","観光・施設"];
+var GENRE_OF={"ラーメン":["ラーメン"],"そば":["そば・うどん"],"蕎麦":["そば・うどん"],"うどん":["そば・うどん"],"そば・ラーメン":["そば・うどん","ラーメン"],"焼肉・冷麺":["焼肉・冷麺・じゃじゃ麺"],"じゃじゃ麺":["焼肉・冷麺・じゃじゃ麺"],"寿司":["寿司"],"イタリアン":["洋食・イタリアン"],"フレンチ":["洋食・イタリアン"],"ロシア料理":["洋食・イタリアン"],"カフェ":["カフェ"],"スイーツ・パン":["スイーツ・パン"],"スーパー":["スーパー"],"買い物":["買い物"],"温泉":["温泉"],"観光":["観光・施設"],"施設":["観光・施設"]};
+/* 分類が「飲食」のお店のうち、ジャンルがはっきりしているもの */
+var GENRE_NAME={"ちくりん":["ラーメン"],"うどん工房かたつむり":["そば・うどん"],"食道園":["焼肉・冷麺・じゃじゃ麺"],"じゃじゃおいけん 盛岡HITONOKI":["焼肉・冷麺・じゃじゃ麺"],"VANSAN盛岡西青山店":["洋食・イタリアン"],"VANSAN矢巾SC店":["洋食・イタリアン"],"VANSAN北上常盤台店":["洋食・イタリアン"],"JAY'S PIZZA":["洋食・イタリアン"],"燦々（さんさん）":["スイーツ・パン"],"はなむけ（盛岡バスセンター）":["スイーツ・パン"],"味橋屋":["スイーツ・パン"]};
+function genreOf(s){if(isIzakaya(s))return ["居酒屋"].concat(s[2]==="焼肉・冷麺"?["焼肉・冷麺・じゃじゃ麺"]:[]);return GENRE_NAME[s[0]]||GENRE_OF[s[2]]||["食堂・そのほかの飲食"]}
+["すべて"].concat(GENRES).forEach(function(a){var o=document.createElement('option');o.value=a;genreEl.appendChild(o)});
+genreEl.value=selGenre;genreEl.addEventListener('change',function(){selGenre=genreEl.value;render()});
+/* もう片方で選んだ条件に合わせて、一覧の件数を出しなおす */
+function recount(el,hit){[].forEach.call(el.options,function(o){var n=SHOPS.filter(function(s){return hit(s,o.value)}).length;o.textContent=o.value+'（'+n+'件）';o.disabled=!n&&o.value!==el.value&&o.value!=="すべて"})}
+function inArea(s,a){return a==="すべて"||s[1]===a}
+function inGenre(s,g){return g==="すべて"||genreOf(s).indexOf(g)>=0}
+(function(){var t=new Date(Date.now()+9*36e5),k=(t.getUTCMonth()+1)+'/'+t.getUTCDate(),i=-1;if(/^202[67]$/.test(t.getUTCFullYear()))DATES.forEach(function(d,n){if(d[0]===k)i=n});if(i<0)return;var b=document.getElementById('todayBtn');b.hidden=false;b.onclick=function(){selDate=i;render()}})();"""),
+    (' areaEl.classList.toggle(\'on\',selArea!=="すべて");\n',
+     ' areaEl.classList.toggle(\'on\',selArea!=="すべて");genreEl.classList.toggle(\'on\',selGenre!=="すべて");\n'
+     ' recount(areaEl,function(s,a){return inArea(s,a)&&inGenre(s,selGenre)});recount(genreEl,function(s,g){return inGenre(s,g)&&inArea(s,selArea)});\n'),
+    ('   if(selArea!=="すべて"&&s[1]!==selArea)return false;\n',
+     '   if(selArea!=="すべて"&&s[1]!==selArea)return false;\n   if(!inGenre(s,selGenre))return false;\n'),
+]
+GENRE_CSS = """<style id="genrecss">.areabox{gap:16px}.pick{display:flex;align-items:center;gap:10px;flex:1;min-width:0}#genre{flex:1;min-width:0;max-width:420px;min-height:48px;border:2px solid var(--line);border-radius:14px;padding:0 12px;font-size:16px;font-weight:700;font-family:inherit;background:var(--card);color:var(--ink);cursor:pointer}#genre.on{border-color:var(--red)}.calbtn{display:flex;gap:6px;flex:none}#todayBtn{background:var(--red);border-color:var(--red);color:#fff}#todayBtn[hidden]{display:none}
+@media(max-width:560px){.areabox{gap:8px}.pick{display:block}.pick label{display:block;font-size:11px;line-height:1.4;margin:0 0 1px 4px}.pick select{width:100%;padding:0 6px;font-size:16px}#genre{min-height:44px}.calhead .calbtn .chip{padding:4px 9px;font-size:12px}}</style>
+"""
+
+
+def genre_select(text):
+    if '<style id="genrecss">' in text:
+        return text
+    if any(text.count(a) != 1 for a, _ in GENRE_EDIT) or text.count("function isIzakaya(s)") != 1 or text.count("</head>") != 1:
+        print("ジャンルの欄を入れられませんでした（ページの作りが変わっています）")
+        return text
+    for a, b in GENRE_EDIT:
+        text = text.replace(a, b)
+    return text.replace("</head>", GENRE_CSS + "</head>")
+
+
 def restyle(body):
     """Museのページに見た目の直しを入れる。すでに直っている・作りが変わった所はそのままにする。"""
     text = fix_shops(body.decode("utf-8"))
@@ -579,7 +623,7 @@ def restyle(body):
         if old not in text:
             print("見た目の直しを入れられない所がありました:", old)
         text = text.replace(old, new, 1)
-    return map_link(name_link(protect(phone(add_koe(add_banner(area_select(add_notes(drop_notice(text))))))))).encode("utf-8")
+    return genre_select(map_link(name_link(protect(phone(add_koe(add_banner(area_select(add_notes(drop_notice(text)))))))))).encode("utf-8")
 
 
 def fetch():

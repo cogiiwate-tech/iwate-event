@@ -370,7 +370,7 @@ BANNER_CSS = """.boshu{display:flex;align-items:center;gap:14px;background:var(-
 .boshu .bs{font-size:14px;font-weight:500}.boshu .go{flex:none;background:#fff;color:#b3261e;font-weight:700;font-size:14px;border-radius:999px;padding:10px 18px}
 @media(max-width:560px){.boshu{flex-wrap:wrap}.boshu .bt{flex-basis:100%}.boshu .go{width:100%;text-align:center}}
 """
-BANNER = """<a class="boshu" href="/nenmatsu-oubo/"><span class="bt"><b>情報提供、まだまだ受付中！</b><span class="bs">年末年始にやっているお店を知っていたら、教えてください。</span></span><span class="go">情報を送る →</span></a>
+BANNER = """<a class="boshu" href="/nenmatsu-oubo/"><span class="bt"><b>情報提供、まだまだ受付中！</b><span class="bs">年末年始に営業しているお店や、張り紙などがありましたら、教えてください。</span></span><span class="go">情報を送る →</span></a>
 """
 
 

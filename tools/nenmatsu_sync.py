@@ -180,7 +180,8 @@ def only_iwate(text):
 
 
 def add_shops(text):
-    """nenmatsu_tsuika.json のお店を足したページと、足した軒数を返す。同じ店名がすでにあれば足さない（Museの方を使う）。"""
+    """nenmatsu_tsuika.json のお店を足したページと、足した軒数を返す。同じ店名がすでにあれば足さない（Museの方を使う）。
+    「前の説明」が付いたお店は、Museの説明がその古い内容のままの間だけ、新しい内容に置きかえる。"""
     try:
         with open(ADD, encoding="utf-8") as f:
             items = json.load(f)
@@ -189,20 +190,24 @@ def add_shops(text):
     m = re.search(r"var SHOPS\s*=\s*", text)
     rows, end = json.JSONDecoder().raw_decode(text, m.end())
     have = {r[0] for r in rows} | {NAMES.get(r[0]) for r in rows}
-    new = []
+    new, fixed = [], []
     for i in items:
         r = i["row"]
         if not readable(r) or not in_iwate(r):
             raise Problem("add:" + str(r[:1]), "Claudeが足すお店の書き方がおかしいです（%s）" % r[:1])
-        if r[0] not in have:
+        old = [n for n, x in enumerate(rows) if x[0] == r[0] and i.get("前の説明") and x[4] == i["前の説明"]]
+        if old:
+            rows[old[0]] = r
+            fixed.append(i)
+        elif r[0] not in have:
             have.add(r[0])
             new.append(i)
-    if not new:
+    if not new and not fixed:
         return text, 0
     rows += [i["row"] for i in new]
     text = text[:m.end()] + json.dumps(rows, ensure_ascii=False).replace("</", "<\\/") + text[end:]
     text = re.sub(r"<b>\d+件</b>(\s*掲載中)", lambda k: "<b>%d件</b>%s" % (len(rows), k.group(1)), text)
-    last = dt.date.fromisoformat(max(i["date"] for i in new))
+    last = dt.date.fromisoformat(max(i["date"] for i in new + fixed))
 
     def newer(k):       # Museの更新日より後に足したときだけ、日付を新しくする
         d = max(last, dt.date(*map(int, k.group(1, 2, 3))))

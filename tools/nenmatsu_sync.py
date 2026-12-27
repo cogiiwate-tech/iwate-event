@@ -503,7 +503,11 @@ NAME_JS = """function nameHtml(s){return s[5]?'<a class="shop" href="'+esc(s[5])
 function srcHtml(s){return s[7]?'<div class="src"><a href="'+esc(s[7])+'" target="_blank" rel="noopener">Instagramを見る ↗</a></div>':''}
 /* いつも一番下に置くお店（こぎの希望） */
 var SHOP_LAST=["フォックスバーデン"];
-SHOPS.sort(function(a,b){return (SHOP_LAST.indexOf(a[0])<0?0:1)-(SHOP_LAST.indexOf(b[0])<0?0:1)});"""
+/* 並び順（こぎの希望）：開いている日が多い飲食店 → スーパー・温泉・観光など → 休みが多いお店 → 営業日が確認できない・全部休みのお店。それぞれの中は開いている日が多い順 */
+var NOT_FOOD=["スーパー","買い物","観光","施設","温泉"];
+function shopScore(s){var o=0,h=0,x=0;s[3].split('').forEach(function(c){if(c==='o'){o++;h++}else if(c==='s')o++;else if(c==='x')x++});
+ var g=SHOP_LAST.indexOf(s[0])>=0?5:o===0?4:x>o?3:NOT_FOOD.indexOf(s[2])>=0?2:1;return [g,-o,x,-h]}
+SHOPS=SHOPS.map(function(s,i){return {s:s,k:shopScore(s).concat(i)}}).sort(function(a,b){for(var i=0;i<5;i++)if(a.k[i]!==b.k[i])return a.k[i]-b.k[i];return 0}).map(function(e){return e.s});"""
 NAME_CSS = """<style id="shopname">.card h2 a.shop{color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:5px;display:inline-block;padding:4px 0}.card h2 a.shop:after{content:" ↗";color:var(--red);font-size:.85em}.card h2 a.shop:hover,.card h2 a.shop:active{color:var(--red)}</style>
 """
 

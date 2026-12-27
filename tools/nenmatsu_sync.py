@@ -510,6 +510,9 @@ function startsAny(n,l){return l.some(function(k){return n.indexOf(k)===0})}
 function shopKind(s){return ["スーパー","買い物"].indexOf(s[2])>=0?5:["観光","施設","温泉"].indexOf(s[2])>=0?3:startsAny(s[0],BIG_CHAIN)?4:startsAny(s[0],LOCAL_MULTI)?2:1}
 function shopScore(s){var o=0,h=0,x=0;s[3].split('').forEach(function(c){if(c==='o'){o++;h++}else if(c==='s')o++;else if(c==='x')x++});
  var g=SHOP_LAST.indexOf(s[0])>=0?8:o===0?7:x>o?6:shopKind(s);return [g,-o,x,-h]}
+/* 「昼のみ」などの目印は並べ替える前の番号で付いているので、元の並びを残してそちらで探す */
+var SHOP_RAW=SHOPS;
+if(typeof NOTE!=='undefined')note=function(s,i,a,b){var n=NOTE[SHOP_RAW.indexOf(s)],t=n&&n[i];return t?(a||'')+t+(b||''):''};
 SHOPS=SHOPS.map(function(s,i){return {s:s,k:shopScore(s).concat(i)}}).sort(function(a,b){for(var i=0;i<5;i++)if(a.k[i]!==b.k[i])return a.k[i]-b.k[i];return 0}).map(function(e){return e.s});"""
 NAME_CSS = """<style id="shopname">.card h2 a.shop{color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:5px;display:inline-block;padding:4px 0}.card h2 a.shop:after{content:" ↗";color:var(--red);font-size:.85em}.card h2 a.shop:hover,.card h2 a.shop:active{color:var(--red)}</style>
 """

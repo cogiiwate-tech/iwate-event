@@ -614,6 +614,38 @@ def genre_select(text):
     return text.replace("</head>", GENRE_CSS + "</head>")
 
 
+# 過ぎた日は出さず、今日から先だけにする（こぎの希望）。並び順も残りの日で決める。1/6以降は全部の日をそのまま出す
+PAST_EDIT = [
+    ("var SHOP_LAST=[];", """function nowKey(){var t=new Date(Date.now()+9*36e5);return t.getUTCFullYear()*10000+(t.getUTCMonth()+1)*100+t.getUTCDate()}
+var DAY_KEYS=[20261229,20261230,20261231,20270101,20270102,20270103,20270104,20270105];
+var OPENED=nowKey(),PAST=DAY_KEYS.filter(function(k){return k<OPENED}).length;if(PAST>7)PAST=0;
+document.documentElement.style.setProperty('--dn',8-PAST);
+/* 前の日に開いたままのページは、次に見たときに読み込み直す（コメントを書きかけのときはしない） */
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&nowKey()!==OPENED&&![].some.call(document.querySelectorAll('.koe input'),function(i){return i.value}))location.reload()});
+var SHOP_LAST=[];"""),
+    ("for(var d in t)if(t[d]==='夜のみ')e++;", "for(var d in t)if(+d>=PAST&&t[d]==='夜のみ')e++;"),
+    ("s[3].split('').forEach(function(c){if(c==='o'){o++;h++}", "s[3].slice(PAST).split('').forEach(function(c){if(c==='o'){o++;h++}"),
+    (" calTiles.forEach(function(t,i){t.setAttribute('aria-pressed',i===selDate);", " calTiles.forEach(function(t,i){if(i<PAST)t.style.display='none';t.setAttribute('aria-pressed',i===selDate);"),
+    ("aria-label=\"12月29日から1月5日までの営業カレンダー\">'+DATES.map(function(d,i){var c=", "aria-label=\"'+DATES[PAST][0]+'から1/5までの営業カレンダー\">'+DATES.map(function(d,i){if(i<PAST)return '';var c="),
+    ("document.getElementById('q').addEventListener('input',render);", """/* 1/6になったら、募集の帯の代わりにお礼を出す（こぎの希望） */
+if(OPENED>20270105)(function(){var b=document.querySelector('.boshu'),d=document.createElement('div');d.className='owari';d.innerHTML='<b>終了しました</b><span>見ていただいた方、情報をいただいた方、ありがとうございました。</span>';if(b){b.parentNode.insertBefore(d,b);b.style.display='none'}else{var m=document.querySelector('main .wrap')||document.querySelector('main');m.insertBefore(d,m.firstChild)}})();
+""" + "[].forEach.call(document.querySelectorAll('.stat b'),function(b){if(b.textContent.trim()==='12/29〜1/5')b.textContent=PAST===7?'1/5':DATES[PAST][0]+'〜1/5'});\ndocument.getElementById('q').addEventListener('input',render);"),
+]
+PAST_CSS = """<style id="pastcss">.owari{background:#232a50;color:#fff;border-radius:18px;padding:20px;margin-bottom:18px;text-align:center;line-height:1.7}.owari b{display:block;font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:22px}.owari span{font-size:15px;font-weight:500}@media(max-width:560px){.owari{padding:14px 12px;margin-bottom:10px;border-radius:12px}.owari b{font-size:19px}.owari span{font-size:14px}}#grid .mini{grid-template-columns:repeat(var(--dn,8),minmax(0,84px))}@media(min-width:561px){.cal{grid-template-columns:repeat(var(--dn,8),minmax(0,1fr))}}</style>
+"""
+
+
+def hide_past(text):
+    if '<style id="pastcss">' in text:
+        return text
+    if any(text.count(a) != 1 for a, _ in PAST_EDIT) or text.count("</head>") != 1:
+        print("過ぎた日を消す仕組みを入れられませんでした（ページの作りが変わっています）")
+        return text
+    for a, b in PAST_EDIT:
+        text = text.replace(a, b)
+    return text.replace("</head>", PAST_CSS + "</head>")
+
+
 def restyle(body):
     """Museのページに見た目の直しを入れる。すでに直っている・作りが変わった所はそのままにする。"""
     text = fix_shops(body.decode("utf-8"))
@@ -623,7 +655,7 @@ def restyle(body):
         if old not in text:
             print("見た目の直しを入れられない所がありました:", old)
         text = text.replace(old, new, 1)
-    return genre_select(map_link(name_link(protect(phone(add_koe(add_banner(area_select(add_notes(drop_notice(text)))))))))).encode("utf-8")
+    return hide_past(genre_select(map_link(name_link(protect(phone(add_koe(add_banner(area_select(add_notes(drop_notice(text))))))))))).encode("utf-8")
 
 
 def fetch():

@@ -502,7 +502,7 @@ NAME_H2 = "<h2>'+esc(s[0])+'</h2>"
 NAME_JS = """function nameHtml(s){return s[5]?'<a class="shop" href="'+esc(s[5])+'" target="_blank" rel="noopener" title="公式の発表を見る（別の画面で開きます）">'+esc(s[0])+'</a>':esc(s[0])}
 function srcHtml(s){return s[7]?'<div class="src"><a href="'+esc(s[7])+'" target="_blank" rel="noopener">Instagramを見る ↗</a></div>':''}
 /* いつも一番下に置くお店（こぎの希望） */
-var SHOP_LAST=["フォックスバーデン"];
+var SHOP_LAST=[];
 /* 並び順（こぎの希望）：開いている日が多い飲食店 → スーパー・温泉・観光など → 休みが多いお店 → 営業日が確認できない・全部休みのお店。それぞれの中は開いている日が多い順 */
 var NOT_FOOD=["スーパー","買い物","観光","施設","温泉"];
 function shopScore(s){var o=0,h=0,x=0;s[3].split('').forEach(function(c){if(c==='o'){o++;h++}else if(c==='s')o++;else if(c==='x')x++});

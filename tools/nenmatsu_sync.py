@@ -103,15 +103,44 @@ def fix_marks(text):
         return text
     try:
         rows, end = json.JSONDecoder().raw_decode(text, m.end())
-        hit = [r for r in rows if len(r) >= 7 and re.fullmatch(r"[oxs?qQ？]{8}", r[3]) and re.search(r"[qQ？]", r[3])]
-    except (ValueError, TypeError):
+    except ValueError:
         return text
+    hit = [r for r in rows if isinstance(r, list) and len(r) >= 7 and isinstance(r[3], str)
+           and re.fullmatch(r"[oxs?qQ？]{8}", r[3]) and re.search(r"[qQ？]", r[3])]
     if not hit:
         return text
     for r in hit:
         r[3] = re.sub(r"[qQ？]", "?", r[3])
     print("未確認の印を「?」にそろえました:", "、".join(r[0] for r in hit))
     return text[:m.end()] + json.dumps(rows, ensure_ascii=False).replace("</", "<\\/") + text[end:]
+
+
+MAX_BAD = 10     # 読めないお店がこれより多いときは、ページ全体がおかしいとみて反映しない
+
+
+def readable(r):
+    """1軒分のデータが決まりどおりに書かれているか。"""
+    return (isinstance(r, list) and len(r) >= 7 and all(isinstance(x, str) for x in r[:6])
+            and r[0].strip() != "" and re.fullmatch(r"[oxs?]{8}", r[3]) is not None)
+
+
+def drop_bad(text):
+    """読めないお店だけを外したページと、外したお店の名前を返す（こぎの希望。1軒の書き間違いで全部を止めない）。"""
+    m = re.search(r"var SHOPS\s*=\s*", text)
+    try:
+        rows, end = json.JSONDecoder().raw_decode(text, m.end())
+    except (AttributeError, ValueError):
+        return text, []
+    if not isinstance(rows, list):
+        return text, []
+    bad = [n for n, r in enumerate(rows) if not readable(r)]
+    if not bad:
+        return text, []
+    if len(bad) > MAX_BAD:
+        raise Problem("bad:%d" % len(bad), "読めないお店が%d軒あります。多すぎるので反映しません" % len(bad))
+    names = [(str(rows[n][0]).strip() if isinstance(rows[n], list) and rows[n] else "") or "%d番目のお店" % (n + 1) for n in bad]
+    keep = [r for n, r in enumerate(rows) if n not in bad]
+    return text[:m.end()] + json.dumps(keep, ensure_ascii=False).replace("</", "<\\/") + text[end:], names
 
 
 def set_shown(text, count, updated):
@@ -478,7 +507,8 @@ def check(count, body, state, updated=""):
         raise Problem("broken", "ページの文字が読めません")
     if not text.rstrip().lower().endswith("</html>"):
         raise Problem("broken", "ページが途中で切れています")
-    text = fix_marks(text)
+    text, bad = drop_bad(fix_marks(text))
+    count -= len(bad)       # 管理ファイルの件数には、読めないお店も入っている
     shops, shown = read_counts(text)
     if shops is None or shown is None:
         raise Problem("format", "ページの作りが変わっていて件数を数えられません")
@@ -492,9 +522,9 @@ def check(count, body, state, updated=""):
     count -= len(out)
     if read_counts(text) != (count, count):
         raise Problem("filter", "県外のお店を外したあとの件数が合いません")
-    if count < state["count"] and os.environ.get("ALLOW_DECREASE") != "true":
+    if count + len(bad) < state["count"] and os.environ.get("ALLOW_DECREASE") != "true":
         raise Problem("decrease:%d" % count, "件数が減っています（%d件→%d件）。こぎの確認が必要です" % (state["count"], count))
-    return text.encode("utf-8"), count, out
+    return text.encode("utf-8"), count, out, bad
 
 
 def sync():
@@ -507,7 +537,7 @@ def sync():
         if body is not None and state.get("rejected") == sha and os.environ.get("ALLOW_DECREASE") != "true":
             return output(result="same")   # 公開後の確認で戻した版は、くり返し出さない
         if body is not None:
-            body, count, out = check(count, body, state, updated)
+            body, count, out, bad = check(count, body, state, updated)
     except Problem as p:
         if state["problem"] == p.key:      # 同じ問題は最初の1回だけ知らせる
             print("前回と同じ問題が続いています:", p.text)
@@ -528,7 +558,8 @@ def sync():
     with open(PAGE, "wb") as f:
         f.write(body)
     log("反映", count, ("%s件→%d件" % (state["count"], count) if state["count"] else "初回の公開")
-        + ("（県外のため外した：%s）" % "、".join(out) if out else ""))
+        + ("（県外のため外した：%s）" % "、".join(out) if out else "")
+        + ("（書き方が読めず外した：%s）" % "、".join(bad) if bad else ""))
     save_state({"sha256": sha, "page_sha256": hashlib.sha256(body).hexdigest(), "count": count, "problem": ""})
     output(result="changed", count=count, sha=sha)
 

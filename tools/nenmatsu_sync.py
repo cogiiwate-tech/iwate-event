@@ -179,6 +179,25 @@ def only_iwate(text):
     return text, out
 
 
+# 同じお店が違う店名で二重に載ったもの（2026-12-29 こぎの確認ずみ）。Museの店名: 残す方の店名
+SAME_SHOP = {
+    "京都北白川 ラーメン魁力屋 イオンモール盛岡南店": "ラーメン魁力屋 イオンモール盛岡南店",
+    "山見の里菓子司 丸中": "菓子司 丸中",
+}
+
+
+def drop_same(text):
+    """二重に載ったお店の片方を外す。残す方がページにあるときだけ外す。"""
+    m = re.search(r"var SHOPS\s*=\s*", text)
+    rows, end = json.JSONDecoder().raw_decode(text, m.end())
+    have = {r[0] for r in rows}
+    keep = [r for r in rows if SAME_SHOP.get(r[0]) not in have]
+    if len(keep) == len(rows):
+        return text, 0
+    text = text[:m.end()] + json.dumps(keep, ensure_ascii=False).replace("</", "<\\/") + text[end:]
+    return re.sub(r"<b>\d+件</b>(\s*掲載中)", lambda k: "<b>%d件</b>%s" % (len(keep), k.group(1)), text), len(rows) - len(keep)
+
+
 def add_shops(text):
     """nenmatsu_tsuika.json のお店を足したページと、足した軒数を返す。同じ店名がすでにあれば足さない（Museの方を使う）。
     「前の説明」が付いたお店は、Museの説明がその古い内容のままの間だけ、新しい内容に置きかえる。"""
@@ -714,6 +733,10 @@ def check(count, body, state, updated=""):
     count += added
     if read_counts(text) != (count, count):
         raise Problem("add", "お店を足したあとの件数が合いません")
+    text, same = drop_same(text)
+    count -= same
+    if read_counts(text) != (count, count):
+        raise Problem("same", "二重のお店を外したあとの件数が合いません")
     if count + len(bad) < state["count"] and os.environ.get("ALLOW_DECREASE") != "true":
         raise Problem("decrease:%d" % count, "件数が減っています（%d件→%d件）。こぎの確認が必要です" % (state["count"], count))
     return text.encode("utf-8"), count, out, bad

@@ -543,11 +543,13 @@ NAME_JS = """function nameHtml(s){return s[5]?'<a class="shop" href="'+esc(s[5])
 function srcHtml(s){return s[7]?'<div class="src"><a href="'+esc(s[7])+'" target="_blank" rel="noopener">Instagramを見る ↗</a></div>':''}
 /* いつも一番下に置くお店（こぎの希望） */
 var SHOP_LAST=[];
-/* 並び順（こぎの希望）：個人店 → 地元で何店舗もあるお店 → 温泉・観光・施設 → 大手チェーン → スーパー・買い物 → 居酒屋・夜だけのお店 → 休みが多いお店 → 営業日が確認できない・全部休みのお店。それぞれの中は開いている日が多い順 */
+/* 並び順（こぎの希望）：個人店 → 地元で何店舗もあるお店 → 温泉・観光・施設 → 大手チェーン → スーパー・買い物・イオンの中のお店 → 居酒屋・夜だけのお店 → 休みが多いお店 → 営業日が確認できない・全部休みのお店。それぞれの中は開いている日が多い順 */
 var LOCAL_MULTI=["トレンタ","焼肉冷麺やまなか家","焼肉居酒屋やまなか屋","焼肉冷麺ヤマト","焼肉冷麺 三千里","柳家","南部家敷","ぴょんぴょん舎","石窯パン工房 ミッシェル"];
 var BIG_CHAIN=["ラーメン山岡家","丸源ラーメン","幸楽苑","目利きの銀次","モスバーガー","サーティーワン","シャトレーゼ","ドトール","VANSAN","鰻の成瀬","銀座に志かわ","マクドナルド","ケンタッキー","ミスタードーナツ","スターバックス","タリーズ","コメダ","すき家","吉野家","松屋","なか卯","ガスト","サイゼリヤ","ココス","ジョイフル","びっくりドンキー","デニーズ","ロイヤルホスト","ジョナサン","バーミヤン","スシロー","はま寿司","くら寿司","かっぱ寿司","丸亀製麺","はなまるうどん","CoCo壱番屋","カレーハウスCoCo壱番屋","大戸屋","やよい軒","かつや","ほっともっと","リンガーハット","天下一品","餃子の王将","大阪王将","牛角","焼肉きんぐ","安楽亭","ステーキ宮","ビッグボーイ","不二家","魚民","白木屋","笑笑","鳥貴族","串カツ田中","サーティワン","ペッパーランチ","ラーメン魁力屋","ステーキけん","しゃぶしゃぶ温野菜","カフェコムサ","カフェモロゾフ"];
 function startsAny(n,l){return l.some(function(k){return n.indexOf(k)===0})}
-function shopKind(s){return ["スーパー","買い物"].indexOf(s[2])>=0?5:["観光","施設","温泉"].indexOf(s[2])>=0?3:startsAny(s[0],BIG_CHAIN)?4:startsAny(s[0],LOCAL_MULTI)?2:1}
+/* イオンの中にあるお店は、スーパー・買い物と同じ下のほうへ（こぎの希望） */
+function inAeon(s){return /イオン(モール|タウン)/.test(s[0]+' '+(s[6]||''))}
+function shopKind(s){return inAeon(s)||["スーパー","買い物"].indexOf(s[2])>=0?5:["観光","施設","温泉"].indexOf(s[2])>=0?3:startsAny(s[0],BIG_CHAIN)?4:startsAny(s[0],LOCAL_MULTI)?2:1}
 /* 居酒屋と、夜だけの日が多いお店は下のほうへ（予約で入れないことが多いため。こぎの希望）。夜だけの日は「開いている日」を半分に数える */
 var IZAKAYA=["喜想天外","かごのめ","鬼剣舞 アメリカンワールド店","鳥ぶら","開運橋 ほたる","開運橋ワタル","新時代","じっとこ組合","葵"];
 function isIzakaya(s){return /居酒屋|酒場|目利きの銀次|串カツ田中/.test(s[0])||IZAKAYA.indexOf(s[0])>=0}
@@ -670,6 +672,34 @@ def hide_past(text):
     return text.replace("</head>", PAST_CSS + "</head>")
 
 
+# 「検索」（お店の一覧まで画面を動かす）と「検索条件をすべてリセット」のボタン（こぎの希望）
+FIND_EDIT = [
+    ('<select id="genre"></select></div></div>\n',
+     '<select id="genre"></select></div></div>\n'
+     '<div class="findbtn"><button type="button" id="goBtn">検索</button><button type="button" id="clearBtn">検索条件をすべてリセット</button></div>\n'),
+    ("document.getElementById('q').addEventListener('input',render);", """document.getElementById('q').addEventListener('input',render);
+document.getElementById('goBtn').onclick=function(){
+ if(document.activeElement)document.activeElement.blur();
+ var c=document.querySelector('.controls'),y=document.getElementById('count').getBoundingClientRect().top+window.pageYOffset-c.offsetHeight-12;
+ window.scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+document.getElementById('clearBtn').onclick=function(){
+ document.getElementById('q').value='';selArea=selGenre="すべて";selDate=-1;render();areaEl.value=selArea;genreEl.value=selGenre};"""),
+]
+FIND_CSS = """<style id="findcss">.findbtn{display:flex;gap:10px}.findbtn button{min-height:46px;border-radius:14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;padding:0 18px;white-space:nowrap}#goBtn{flex:1;max-width:320px;background:var(--red);border:2px solid var(--red);color:#fff}#clearBtn{background:#f3d98b;border:2px solid #f3d98b;color:#4a3500}.findbtn button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}@media(max-width:560px){.findbtn{gap:8px}.findbtn button{min-height:42px;font-size:14px;padding:0 12px}#clearBtn{font-size:13px}}</style>
+"""
+
+
+def find_buttons(text):
+    if '<style id="findcss">' in text:
+        return text
+    if any(text.count(a) != 1 for a, _ in FIND_EDIT) or text.count("</head>") != 1:
+        print("検索とリセットのボタンを入れられませんでした（ページの作りが変わっています）")
+        return text
+    for a, b in FIND_EDIT:
+        text = text.replace(a, b)
+    return text.replace("</head>", FIND_CSS + "</head>")
+
+
 def restyle(body):
     """Museのページに見た目の直しを入れる。すでに直っている・作りが変わった所はそのままにする。"""
     text = fix_shops(body.decode("utf-8"))
@@ -679,7 +709,7 @@ def restyle(body):
         if old not in text:
             print("見た目の直しを入れられない所がありました:", old)
         text = text.replace(old, new, 1)
-    return hide_past(genre_select(map_link(name_link(protect(phone(add_koe(add_banner(area_select(add_notes(drop_notice(text))))))))))).encode("utf-8")
+    return find_buttons(hide_past(genre_select(map_link(name_link(protect(phone(add_koe(add_banner(area_select(add_notes(drop_notice(text)))))))))))).encode("utf-8")
 
 
 def fetch():

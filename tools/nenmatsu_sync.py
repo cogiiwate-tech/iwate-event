@@ -183,6 +183,9 @@ def only_iwate(text):
 SAME_SHOP = {
     "京都北白川 ラーメン魁力屋 イオンモール盛岡南店": "ラーメン魁力屋 イオンモール盛岡南店",
     "山見の里菓子司 丸中": "菓子司 丸中",
+    # 2026-12-31 こぎの確認ずみ
+    "純米濃厚味噌ラーメンばんがり": "純米濃厚味噌ラーメン ばんがり",
+    "イオンモール盛岡南": "イオンモール盛岡南（専門店街・レストラン街）",
 }
 
 
@@ -551,7 +554,7 @@ function startsAny(n,l){return l.some(function(k){return n.indexOf(k)===0})}
 function inAeon(s){return /イオン(モール|タウン)/.test(s[0]+' '+(s[6]||''))}
 function shopKind(s){return inAeon(s)||["スーパー","買い物"].indexOf(s[2])>=0?5:["観光","施設","温泉"].indexOf(s[2])>=0?3:startsAny(s[0],BIG_CHAIN)?4:startsAny(s[0],LOCAL_MULTI)?2:1}
 /* 居酒屋と、夜だけの日が多いお店は下のほうへ（予約で入れないことが多いため。こぎの希望）。夜だけの日は「開いている日」を半分に数える */
-var IZAKAYA=["喜想天外","かごのめ","鬼剣舞 アメリカンワールド店","鳥ぶら","開運橋 ほたる","開運橋ワタル","新時代","じっとこ組合","葵"];
+var IZAKAYA=["喜想天外","かごのめ","鬼剣舞 アメリカンワールド店","鳥ぶら","開運橋 ほたる","開運橋ワタル","新時代","じっとこ組合","葵","〼（マス）"];
 function isIzakaya(s){return /居酒屋|酒場|目利きの銀次|串カツ田中/.test(s[0])||IZAKAYA.indexOf(s[0])>=0}
 function shopScore(s){var o=0,h=0,x=0,e=0,t=typeof NOTE!=='undefined'&&NOTE[SHOP_RAW.indexOf(s)]||{};for(var d in t)if(t[d]==='夜のみ')e++;s[3].split('').forEach(function(c){if(c==='o'){o++;h++}else if(c==='s')o++;else if(c==='x')x++});
  var g=SHOP_LAST.indexOf(s[0])>=0?9:o===0?8:x>o?7:isIzakaya(s)||(o>=3&&e*2>=o)?6:shopKind(s);return [g,e/2-o,x,-h]}
